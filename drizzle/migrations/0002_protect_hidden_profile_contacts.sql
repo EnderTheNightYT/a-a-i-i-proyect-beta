@@ -1,0 +1,1 @@
+ALTER POLICY profiles_read ON public.profiles TO anon, authenticated USING ((NOT discord_hidden) OR id = (select auth.uid()));

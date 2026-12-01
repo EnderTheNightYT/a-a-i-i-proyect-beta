@@ -15,6 +15,13 @@
       "when": 1796085275288,
       "tag": "0001_restore_multiplayer_rewards",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796086625513,
+      "tag": "0002_protect_hidden_profile_contacts",
+      "breakpoints": true
     }
   ]
 }

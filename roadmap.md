@@ -1,4 +1,6 @@
 # Ars Anima — trabajo solicitado
+- [x] Corregir la alerta de perfiles: contactos ocultos accesibles solo al propietario; tres comprobaciones de acceso pasaron y la alerta desapareció al revisar.
+- [ ] Resolver las otras siete alertas seleccionadas — pendiente confirmar la restricción de rankings, comentarios, wiki y partidas que hoy son públicos para no romper esas funciones.
 - [x] Restaurar juego, recursos y paquete de animación.
 - [x] Cámara más alejada y estable; HUD y controles Android separados.
 - [x] Pruebas de colisiones continuas, maestría y guardado; partida y dos invitados conectados.
