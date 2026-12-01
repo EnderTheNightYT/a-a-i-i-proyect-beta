@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Preserve the imported vanilla Three.js SpriteWorld and Canvas raycaster; both draw the same plain TypeScript simulation to avoid changing established game mechanics.
+- Keep gameplay behind the client-only index route with a lazy import because the renderer requires browser graphics APIs.
+- Store uploaded game media in project-owned asset pointers; native packaging must download every referenced asset before building offline bundles.
+- Keep the retained room server outside the app runtime; signed result callbacks require the shared server secret and private saves remain owner-scoped in Cloud.
+- Validate gameplay changes with focused Vitest rules and use the live game debug hook for browser checks; never infer device FPS from software rendering.

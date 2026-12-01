@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "uploaded game + changes",
+    "outcome": "migrate",
+    "status": "in_progress",
+    "next_action": "Restore game and apply safe improvements"
+  },
+  {
+    "capability": "schema",
+    "source": "13 Cloud tables",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Apply protected schema"
+  },
+  {
+    "capability": "records",
+    "source": "No record exports",
+    "outcome": "migrate",
+    "status": "blocked",
+    "next_action": "Attach CSV/JSON exports"
+  },
+  {
+    "capability": "auth identities",
+    "source": "No user export",
+    "outcome": "migrate",
+    "status": "blocked",
+    "next_action": "Attach original IDs and verified emails"
+  },
+  {
+    "capability": "authorization",
+    "source": "source RLS + admin roles",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Review and apply RLS"
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "game textures, sprite atlas, music",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Upload through asset storage"
+  },
+  {
+    "capability": "external providers",
+    "source": "Cloudflare room server",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Verify guest and new Cloud token compatibility"
+  },
+  {
+    "capability": "public endpoints",
+    "source": "mp/result and mp/vault-claim",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Retain signature verification"
+  },
+  {
+    "capability": "callbacks",
+    "source": "Google managed login",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Verify login return"
+  },
+  {
+    "capability": "webhooks",
+    "source": "MP result callback",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Configure retained server callback"
+  },
+  {
+    "capability": "schedules",
+    "source": "None detected",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None"
+  },
+  {
+    "capability": "secrets",
+    "source": "MP_SERVER_SECRET",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Secure value required for result callbacks"
+  },
+  {
+    "capability": "cutover",
+    "source": "Not published; native workflows target old origin",
+    "outcome": "migrate",
+    "status": "blocked",
+    "next_action": "Publish and configure canonical site"
+  },
+  {
+    "capability": "verification",
+    "source": "Web, Windows, Android, WebGPU",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Run available tests; device/native checks need tools"
+  }
+]
