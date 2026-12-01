@@ -3,15 +3,15 @@
     "capability": "code",
     "source": "uploaded game + changes",
     "outcome": "migrate",
-    "status": "in_progress",
-    "next_action": "Restore game and apply safe improvements"
+    "status": "verified",
+    "next_action": "See docs/VALIDACION.md for precise checked scope"
   },
   {
     "capability": "schema",
     "source": "13 Cloud tables",
     "outcome": "migrate",
-    "status": "pending",
-    "next_action": "Apply protected schema"
+    "status": "verified",
+    "next_action": "See docs/VALIDACION.md for precise checked scope"
   },
   {
     "capability": "records",
@@ -31,36 +31,36 @@
     "capability": "authorization",
     "source": "source RLS + admin roles",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Review and apply RLS"
+    "status": "verified",
+    "next_action": "See docs/VALIDACION.md for precise checked scope"
   },
   {
     "capability": "uploaded file bytes",
     "source": "game textures, sprite atlas, music",
     "outcome": "migrate",
-    "status": "pending",
-    "next_action": "Upload through asset storage"
+    "status": "verified",
+    "next_action": "See docs/VALIDACION.md for precise checked scope"
   },
   {
     "capability": "external providers",
     "source": "Cloudflare room server",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Verify guest and new Cloud token compatibility"
+    "status": "partial",
+    "next_action": "Guest two-browser flow passes; rebind new Cloud auth and redeploy room code"
   },
   {
     "capability": "public endpoints",
     "source": "mp/result and mp/vault-claim",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Retain signature verification"
+    "status": "implemented",
+    "next_action": "Shared secret and server cutover required"
   },
   {
     "capability": "callbacks",
     "source": "Google managed login",
     "outcome": "migrate",
-    "status": "pending",
-    "next_action": "Verify login return"
+    "status": "partial",
+    "next_action": "Google enabled; test actual Google login and native return on published site"
   },
   {
     "capability": "webhooks",
@@ -94,7 +94,7 @@
     "capability": "verification",
     "source": "Web, Windows, Android, WebGPU",
     "outcome": "migrate",
-    "status": "pending",
-    "next_action": "Run available tests; device/native checks need tools"
+    "status": "partial",
+    "next_action": "Web and test-account saves passed; native/GPU checks and old floor bot pending"
   }
 ]

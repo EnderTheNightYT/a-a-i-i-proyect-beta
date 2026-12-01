@@ -1,0 +1,238 @@
+option.CEL_SHADING=Cel Shading
+option.CEL_SHADING.comment=Banded light and shadow, like an illustration.
+option.CEL_BANDS=Cel Bands
+option.CEL_BANDS.comment=Number of tonal bands in direct light.
+option.CEL_SOFTNESS=Band Softness
+option.CEL_SOFTNESS.comment=How soft the transition between bands is.
+option.INK_OUTLINES=Ink Outlines
+option.INK_OUTLINES.comment=Ink lines from depth, normals and materials.
+option.OUTLINE_STRENGTH=Outline Strength
+option.OUTLINE_STRENGTH.comment=Darkness of the ink lines.
+option.OUTLINE_WIDTH=Outline Width
+option.OUTLINE_WIDTH.comment=Base thickness of lines (varies with distance and noise).
+option.IRREGULAR_CONTOURS=Irregular Contours
+option.IRREGULAR_CONTOURS.comment=Broken, wobbly hand-drawn lines.
+option.LINE_BOIL=Line Boil
+option.LINE_BOIL.comment=Hand-drawn jitter, updates 8 times per second. 0 = static.
+option.INK_DETAIL=Pencil Detail
+option.INK_DETAIL.comment=Thin interior lines from texture contrast.
+option.HATCHING=Engraving Hatching
+option.HATCHING.comment=Hatch / cross-hatch lines inside dark areas.
+option.PAINTERLY_FILTER=Painterly
+option.PAINTERLY_FILTER.comment=Brush-stroke modulation, canvas paper and edge wobble.
+option.PAINT_STRENGTH=Paint Strength
+option.PAINT_STRENGTH.comment=Strength of brush strokes and paper.
+option.HALFTONE=Halftone
+option.HALFTONE.comment=Comic dot screen in shadow tones.
+option.HALFTONE_AMOUNT=Halftone Amount
+option.HALFTONE_AMOUNT.comment=Opacity of the dot pattern.
+option.GRAIN=Film Grain
+option.GRAIN.comment=Analog grain over the whole image.
+option.GRAIN_AMOUNT=Grain Amount
+option.GRAIN_AMOUNT.comment=Intensity of the grain.
+option.DITHERING=Ordered Dithering
+option.DITHERING.comment=Bayer dithering with color quantization.
+option.PIXELATION=Pixelation
+option.PIXELATION.comment=Low-resolution chunky pixels.
+option.PIXELATION_SIZE=Pixel Size
+option.PIXELATION_SIZE.comment=Size of each pixel block in screen pixels.
+option.BLOOM=Bloom
+option.BLOOM.comment=Selective glow of bright and emissive things.
+option.BLOOM_AMOUNT=Bloom Amount
+option.BLOOM_AMOUNT.comment=Strength of the glow.
+option.BLOOM_TAPS=Bloom Quality
+option.BLOOM_TAPS.comment=Samples per pixel. Higher is smoother but heavier.
+option.EMISSIVE_BOUNCE=Emissive Light Bounce
+option.EMISSIVE_BOUNCE.comment=Local screen-space light spill from emissive blocks onto nearby surfaces.
+option.EMISSIVE_BOUNCE_STRENGTH=Emissive Bounce Strength
+option.EMISSIVE_BOUNCE_STRENGTH.comment=Intensity of local colored light around emissive blocks.
+option.AMBIENT_OCCLUSION=Ambient Occlusion
+option.AMBIENT_OCCLUSION.comment=Screen-space contact shadows in corners.
+option.AO_STRENGTH=AO Strength
+option.AO_STRENGTH.comment=Darkness of ambient occlusion.
+option.AO_SAMPLES=AO Samples
+option.AO_SAMPLES.comment=Taps per pixel for AO.
+option.shadowMapResolution=Shadow Quality
+option.shadowMapResolution.comment=Shadow map resolution. Costly on weak GPUs.
+option.shadowDistance=Shadow Distance
+option.shadowDistance.comment=How far dynamic shadows are drawn (blocks).
+option.SHADOW_FILTER=Shadow Filter
+option.SHADOW_FILTER.comment=0 hard, 1 soft (4 taps), 2 softer (8 taps).
+option.NEON_INTENSITY=Neon Intensity
+option.NEON_INTENSITY.comment=Boost of emissive blocks and neon-coloured glow.
+option.NEON_AMBIENT=Neon Light Pockets
+option.NEON_AMBIENT.comment=Pink / cyan / acid light patches in dark areas and at night.
+option.RIM_LIGHTING=Rim Lighting
+option.RIM_LIGHTING.comment=Coloured edge light that separates things from the background.
+option.COLOR_GRADING=Color Grading
+option.COLOR_GRADING.comment=Split toning, selective saturation and filmic shoulder.
+option.GRADE_STRENGTH=Grade Strength
+option.GRADE_STRENGTH.comment=Strength of the color grade.
+option.BRIGHTNESS=Brightness
+option.BRIGHTNESS.comment=Overall exposure multiplier.
+option.LIGHT_SHAFTS=Godrays (Light Shafts)
+option.LIGHT_SHAFTS.comment=Screen-space crepuscular rays from the sun/moon through clouds, leaves and windows. 0 = off.
+option.GODRAY_INTENSITY=Godray Intensity
+option.GODRAY_INTENSITY.comment=Brightness of the light beams.
+option.GODRAY_REACH=Godray Reach
+option.GODRAY_REACH.comment=How far toward the light source each ray is traced (fraction of the distance).
+option.GODRAY_DECAY=Godray Fade
+option.GODRAY_DECAY.comment=How quickly the beams fade along their path (lower = shorter).
+option.SHAFT_SAMPLES=Shaft Samples
+option.SHAFT_SAMPLES.comment=Samples per pixel for the light shafts.
+option.FOG_DENSITY=Fog Density
+option.FOG_DENSITY.comment=Overall fog and haze amount.
+option.FOG_ANIMATION=Fog Animation
+option.FOG_ANIMATION.comment=Speed of drifting fog. 0 = still.
+option.WIND_STRENGTH=Wind Strength
+option.WIND_STRENGTH.comment=Sway of leaves, grass, flowers and vines.
+option.WIND_TRAILS=Wind Trails
+option.WIND_TRAILS.comment=Soft white animated streaks flowing across moving foliage.
+option.WIND_TRAIL_STRENGTH=Wind Trail Strength
+option.WIND_TRAIL_STRENGTH.comment=Opacity of the directional wind ribbons.
+option.WATER_DISTORTION=Water Waves
+option.WATER_DISTORTION.comment=Wave height, normals and refraction.
+option.WATER_REFLECTIONS=Water Reflections
+option.WATER_REFLECTIONS.comment=0 sky only, 1 screen-space, 2 screen-space HQ.
+option.ATMOSPHERIC_NOISE=Atmospheric Noise
+option.ATMOSPHERIC_NOISE.comment=Density variation inside fog.
+option.WEATHER_EFFECTS=Weather Effects
+option.WEATHER_EFFECTS.comment=Wet puddles, cold rain light, storm pulses.
+option.BIOME_ATMOSPHERE=Biome Atmosphere
+option.BIOME_ATMOSPHERE.comment=Fog, water and grade follow the biome you are in.
+option.AMBIENT_MOTES=Floating Motes
+option.AMBIENT_MOTES.comment=World-anchored pollen, fireflies, embers and dust.
+option.MOTES_AMOUNT=Motes Amount
+option.MOTES_AMOUNT.comment=Brightness and density of the motes.
+option.PS1_MODE=PS1 Mode
+option.PS1_MODE.comment=Forces vertex jitter, dithering and 32-level color.
+option.VERTEX_JITTER=Vertex Jitter
+option.VERTEX_JITTER.comment=Snaps vertices to a low-res grid like a PS1.
+option.JITTER_RES=Jitter Grid
+option.JITTER_RES.comment=Screen divisor for the snap grid. Higher = chunkier.
+option.CRT_EFFECT=CRT
+option.CRT_EFFECT.comment=Scanlines, phosphor mask and slight curvature.
+option.VHS_EFFECT=VHS
+option.VHS_EFFECT.comment=Tape jitter, colour bleed and a slow tracking band.
+option.RETRO_COLOR_BANDING=Color Banding
+option.RETRO_COLOR_BANDING.comment=Quantizes colour to a limited palette.
+option.RETRO_LEVELS=Color Levels
+option.RETRO_LEVELS.comment=Levels per channel when banding / dithering.
+option.CHROMATIC_ABERRATION=Chromatic Aberration
+option.CHROMATIC_ABERRATION.comment=RGB split towards the screen edges. 0 = off.
+option.DARK_ATMOSPHERE=Dark Atmosphere
+option.DARK_ATMOSPHERE.comment=Deeper midtones and darker nights, keeps detail.
+option.NIGHT_DISTORTION=Night Distortion
+option.NIGHT_DISTORTION.comment=Slow, subtle breathing warp at night and in caves.
+option.SUPERNATURAL_FOG=Supernatural Fog
+option.SUPERNATURAL_FOG.comment=Violet / teal fog pockets at night and in swamps.
+option.VIGNETTE=Vignette
+option.VIGNETTE.comment=Soft darkening of the corners.
+option.VIGNETTE_AMOUNT=Vignette Amount
+option.VIGNETTE_AMOUNT.comment=Strength of the vignette.
+option.ANTIALIASING=Edge Smoothing (AA)
+option.ANTIALIASING.comment=Edge-aware smoothing of stair-steps on silhouettes and ink lines.
+option.SURFACE_RELIEF=Surface Relief
+option.SURFACE_RELIEF.comment=Pseudo-3D depth from texture contrast; cracks and dark marks catch light. 0 = off.
+option.LIGHT_GLINTS=Light Reflections
+option.LIGHT_GLINTS.comment=Distorted square reflections of sun/moon and sheen of nearby lights on textures. 0 = off.
+option.LIGHT_FLARES=Light Source Flares
+option.LIGHT_FLARES.comment=Star-shaped glare that starts exactly on the emissive block. 0 = off.
+option.VOLUMETRIC_LIGHT=Volumetric Light Shafts
+option.VOLUMETRIC_LIGHT.comment=Real shadow-map light shafts through leaf gaps, glass and water (colored by stained glass). 0 = off.
+option.COLORED_SHADOWS=Colored Light Through Glass
+option.COLORED_SHADOWS.comment=Stained glass and water tint the sunlight that passes through.
+option.WATER_CAUSTICS=Water Caustics
+option.WATER_CAUSTICS.comment=Animated light web on surfaces lit through water.
+option.WIND_STREAKS=World Wind Streaks
+option.WIND_STREAKS.comment=Soft white streaks travelling with the wind, anchored in the world. 0 = off.
+option.WIND_LEAVES=Wind-Carried Leaves
+option.WIND_LEAVES.comment=Tumbling leaf sprites riding the wind streaks (petals in cherry groves).
+option.REALISM=Realism
+option.REALISM.comment=Blends stylization (ink, bands, hatching, paint) towards a natural look while keeping palette and atmosphere. 0 = full art style.
+option.IMAGE_SHARPEN=Detail Sharpen
+option.IMAGE_SHARPEN.comment=Unsharp mask for crisper texture detail. 0 = off.
+option.CONTACT_SHADOWS=Contact Shadows
+option.CONTACT_SHADOWS.comment=Screen-space ray marched fine shadows toward the light (small details, plants, ledges). 0 = off.
+option.SCREEN_GI=Color Bleeding (GI-lite)
+option.SCREEN_GI.comment=Screen-space color bleeding between nearby lit surfaces. Not real global illumination. 0 = off.
+option.REFLECTIVE_MATERIALS=Material Reflections
+option.REFLECTIVE_MATERIALS.comment=Metal, crystal and mineral blocks reflect the world. 1 sky, 2 screen-space. 0 = off.
+option.NIGHT_AURORA=Night Aurora
+option.NIGHT_AURORA.comment=Soft teal/magenta aurora curtains in clear night skies.
+option.ART_DECO_SKY=Art Deco Sky
+option.ART_DECO_SKY.comment=Geometric sunburst rays at sunset and a thin halo ring around the moon.
+option.WATER_FOAM=Shore Foam
+option.WATER_FOAM.comment=Animated foam where water meets the ground.
+option.LIGHT_FLICKER=Living Light Flicker
+option.LIGHT_FLICKER.comment=Subtle flame-like flicker of block light.
+option.CLOUD_SHADOWS=Drifting Cloud Shadows
+option.CLOUD_SHADOWS.comment=Slow patches of light and shade sweep across the landscape on clear days.
+option.LEAF_VARIATION=Autumn Leaf Patches
+option.LEAF_VARIATION.comment=Golden and burgundy patches among the green foliage.
+option.LAYERED_HAZE=Layered Haze
+option.LAYERED_HAZE.comment=Distance haze steps into painted depth planes (romantic silhouettes).
+option.HALATION=Film Halation
+option.HALATION.comment=Warm red glow around the brightest lights, like analog film.
+option.REFLECTION_BLUR=Reflection Blur
+option.REFLECTION_BLUR.comment=How soft and diffuse reflections are (blurry mirrors).
+option.SOFT_MIRRORS=Soft Scenery Mirrors
+option.SOFT_MIRRORS.comment=Stone, wood, snow and floors faintly mirror the scene at grazing angles. 1 sky, 2 screen-space. 0 = off.
+option.SURFACE_BOUNCE=Glass/Water/Metal Light Bounce
+option.SURFACE_BOUNCE.comment=Water, glass, ice, metal and minerals throw light onto nearby surfaces (dancing light from water). 0 = off.
+option.VOLUMETRIC_CLOUDS=Volumetric Clouds
+option.VOLUMETRIC_CLOUDS.comment=Translucent shaped clouds lit from within, with silver lining and self-shadow. 0 = vanilla clouds.
+option.MIRROR_REFLECTIONS=Mirror Reflections
+option.MIRROR_REFLECTIONS.comment=Water, metal/iron, minerals, ice, glass and wet ground reflect shapes, silhouettes and entities like mirrors (screen-space: only what is visible on screen). 3 = most literal. 0 = off.
+option.IRIDESCENCE=Rainbow Sheen
+option.IRIDESCENCE.comment=Thin-film rainbow shimmer on water, rain puddles, ice, glass, crystals and metal reflections. 0 = off.
+option.REFRACTION=Crystal Refraction
+option.REFRACTION.comment=Glass, ice and water bend what is behind them with crystal facets; level 2+ splits colors (dispersion). 0 = off.
+option.HELD_LIGHT=Held Light
+option.HELD_LIGHT.comment=Torches, lanterns and other lights in your hand illuminate their surroundings.
+option.EYE_ADAPTATION=Eye Adaptation
+option.EYE_ADAPTATION.comment=In caves and deep night the darkest midtones lift gently so detail stays readable.
+option.LENS_RAIN=Rain on the Lens
+option.LENS_RAIN.comment=A few slow raindrops slide down the screen outdoors in rain.
+option.RAINBOW=Rainbow After Rain
+option.RAINBOW.comment=A soft rainbow arc opposite a low sun while the ground is still wet.
+option.PLAYER_REFLECTION=Player Reflection
+option.PLAYER_REFLECTION.comment=Water, metal, ice, glass and wet ground show a soft silhouette of you when you look down at them (first person only).
+option.WATER_LIGHT_PILLARS=Vertical Light Reflections
+option.WATER_LIGHT_PILLARS.comment=Light sources reflect as vertical streaks in water, both light above it and light under it. 0 = off.
+option.WATER_TURBULENCE=Underwater Turbulence
+option.WATER_TURBULENCE.comment=Things under the water look wobbly and slightly blurred when seen from above, more with depth. 0 = off.
+option.PLAYER_BODY_ANIM=Animated Body Reflection
+option.PLAYER_BODY_ANIM.comment=The mirror shows a full body (head, torso, arms, legs) that turns with your camera and walks as you move. Needs Player Reflection.
+option.SSR_ENABLED=SSR (Screen Space Reflections)
+option.SSR_ENABLED.comment=Master switch for ray-traced screen-space reflections. Off = sky-only reflections.
+option.SSR_STRENGTH=Reflection Strength
+option.SSR_STRENGTH.comment=Overall strength of reflections on water, metal, ice, glass, minerals and wet ground.
+option.SSR_MAX_DISTANCE=Max Reflection Distance
+option.SSR_MAX_DISTANCE.comment=How far (blocks) a reflection ray travels before giving up.
+option.SSR_STEPS=Ray Marching Steps
+option.SSR_STEPS.comment=Samples per reflection ray. More = more accurate and heavier.
+option.FRESNEL_STRENGTH=Fresnel Strength
+option.FRESNEL_STRENGTH.comment=Higher = surfaces reflect more even when seen head-on.
+option.REFLECTION_FADE=Reflection Fade
+option.REFLECTION_FADE.comment=Softly fades reflections at screen edges and at long distance. 0 = hard cut.
+option.GRAY_FILTER=Soft Gray Filter
+option.GRAY_FILTER.comment=Very light neutral gray wash (slightly desaturated, no warm/orange cast). 0 = off.
+option.SUN_GLITTER=Sun/Moon Glitter Path
+option.SUN_GLITTER.comment=A shimmering path of sparkles on the water below the sun or moon (a reflection, not a second sun). 0 = off.
+screen.STYLE=Style
+screen.LIGHTING=Lighting
+screen.ATMOSPHERE=Atmosphere
+screen.RETRO=Retro
+screen.HORROR=Horror
+profile.DREAMER=DREAMER
+profile.SHIBUYA_PUNK=SHIBUYA PUNK
+profile.GOTHIC_NIGHTMARE=GOTHIC NIGHTMARE
+profile.RETRO_ANOMALY=RETRO ANOMALY
+profile.PAINTED_WORLD=PAINTED WORLD
+profile.POTATO=POTATO (performance)
+profile.LOW=LOW (performance)
+profile.MEDIUM=MEDIUM (performance)
+profile.HIGH=HIGH (performance)
+profile.ULTRA=ULTRA (not for weak GPUs)
+profile.HYPERREAL=HYPERREAL (painterly realism)

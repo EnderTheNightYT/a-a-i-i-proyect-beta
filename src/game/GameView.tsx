@@ -272,7 +272,13 @@ export default function GameView() {
       const alt=g.camera.mode!=='fp',sc = Math.max(cw / W, ch / H), ox = alt?0:(cw - W * sc) / 2, oy = alt?0:(ch - H * sc) / 2;
       const scaleX=alt?cw/W:sc,scaleY=alt?ch/H:sc;
       const base = Math.max(15, Math.min(20, cw / 64));
-      for (const L of g.enemyLabels) {
+      const labelRects: {x:number;y:number;w:number;h:number}[] = [];
+      for (const el of document.querySelectorAll('.hud-left-stack,.hud-right-stack,.journey-hud,.tc-menu')) {
+        const r=el.getBoundingClientRect(); if(r.width && r.height)labelRects.push({x:r.x,y:r.y,w:r.width,h:r.height});
+      }
+      const orderedLabels = [...g.enemyLabels].sort((a,b) => Number(!!b.boss)-Number(!!a.boss) || b.w-a.w);
+      let namesShown = 0;
+      for (const L of orderedLabels) {
         const x = ox + L.x * scaleX, y = oy + L.y * scaleY; const bw = Math.max(46, Math.min(130, L.w * sc * 1.15)), bh = Math.max(5, Math.round(sc * 1.4));
         if (L.w > 0) {
         c.fillStyle = "rgba(8,4,8,.85)"; c.fillRect(x - bw / 2 - 1, y - 1, bw + 2, bh + 5);
@@ -282,6 +288,12 @@ export default function GameView() {
         }
         c.textAlign = "center"; c.textBaseline = "alphabetic"; c.lineJoin = "round";
         const text = (t: string, ty: number, color: string, size: number, bold = true) => { t=uiText(t); c.font = `${bold ? "" : ""}${size}px "VT323", "Courier New", monospace`; c.lineWidth = 3; c.strokeStyle = "rgba(0,0,0,.9)"; c.strokeText(t, x, ty, cw-16); c.fillStyle = color; c.fillText(t, x, ty, cw-16); };
+        c.font = `${base}px "VT323", "Courier New", monospace`;
+        const tw = Math.min(280,c.measureText(uiText(L.name ?? L.state ?? "")).width+12);
+        const rect = {x:x-tw/2,y:y-base*3-6,w:tw,h:base*3+6};
+        const overlaps = labelRects.some(r => rect.x<r.x+r.w && rect.x+rect.w>r.x && rect.y<r.y+r.h && rect.y+rect.h>r.y);
+        if (overlaps || namesShown >= (touch ? 3 : 5)) continue;
+        labelRects.push(rect); namesShown++;
         let ty = y - 4;
         if (L.state) { text(L.state, ty, L.tele ? "#ffef5a" : L.retreat ? "#7ad8ff" : "#d8c8c0", base - 1, false); ty -= base; }
         if (L.name) { text(L.name, ty, L.ally ?? (L.elite ? "#ffd34a" : "#f2e4cc"), base); ty -= base; }
@@ -721,6 +733,7 @@ function Title({ g }: { g: Game }) {
       <Button variant="outline" className="mt-2" onClick={() => setProfile(true)}>{t("MI PERFIL")}</Button>
       <MpEntry onOpen={() => setOnline(true)} />
 
+      {readRunSave() && <Button className="btn-blood mt-4" onClick={() => { const save = readRunSave(); if (save) g.resumeRun(save); }}>REANUDAR RUN <ArrowRight /></Button>}
       <div className="mt-5 class-grid w-full max-w-5xl">
         {CLASSES.map((c, i) => (
           <Button variant="ghost" key={c.id} onClick={() => setSel(i)} className={`choice-card text-left ${sel === i ? "choice-active" : ""}`}>

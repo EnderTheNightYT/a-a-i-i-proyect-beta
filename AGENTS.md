@@ -35,3 +35,6 @@ use the editor.
 - Store uploaded game media in project-owned asset pointers; native packaging must download every referenced asset before building offline bundles.
 - Keep the retained room server outside the app runtime; signed result callbacks require the shared server secret and private saves remain owner-scoped in Cloud.
 - Validate gameplay changes with focused Vitest rules and use the live game debug hook for browser checks; never infer device FPS from software rendering.
+
+- Native packaging runs only in CI checkouts via prepare-native.py; use the published site input to download all assets, and do not claim native OAuth works until device return flows are tested.
+- ABERRANT cel helpers are shared between GLSL/WGSL and Three.js world materials; keep original packs separate and never imply full backend parity.

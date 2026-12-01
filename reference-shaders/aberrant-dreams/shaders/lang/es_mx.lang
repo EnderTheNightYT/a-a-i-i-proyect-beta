@@ -1,0 +1,238 @@
+option.CEL_SHADING=Cel Shading
+option.CEL_SHADING.comment=Luz y sombra por bandas, como una ilustración.
+option.CEL_BANDS=Bandas de cel
+option.CEL_BANDS.comment=Número de bandas tonales en la luz directa.
+option.CEL_SOFTNESS=Suavidad de bandas
+option.CEL_SOFTNESS.comment=Qué tan suave es la transición entre bandas.
+option.INK_OUTLINES=Contornos de tinta
+option.INK_OUTLINES.comment=Líneas de tinta a partir de profundidad, normales y materiales.
+option.OUTLINE_STRENGTH=Fuerza del contorno
+option.OUTLINE_STRENGTH.comment=Intensidad de las líneas de tinta.
+option.OUTLINE_WIDTH=Grosor del contorno
+option.OUTLINE_WIDTH.comment=Grosor base de las líneas (varía con distancia y ruido).
+option.IRREGULAR_CONTOURS=Contornos irregulares
+option.IRREGULAR_CONTOURS.comment=Líneas rotas y temblorosas, dibujadas a mano.
+option.LINE_BOIL=Temblor de línea
+option.LINE_BOIL.comment=Temblor de dibujo a mano, 8 veces por segundo. 0 = estático.
+option.INK_DETAIL=Detalle de lápiz
+option.INK_DETAIL.comment=Líneas finas interiores según contraste de textura.
+option.HATCHING=Sombreado de grabado
+option.HATCHING.comment=Líneas de rayado y entramado en zonas oscuras.
+option.PAINTERLY_FILTER=Pictórico
+option.PAINTERLY_FILTER.comment=Modulación de pinceladas, papel de lienzo y temblor de bordes.
+option.PAINT_STRENGTH=Fuerza pictórica
+option.PAINT_STRENGTH.comment=Fuerza de pinceladas y papel.
+option.HALFTONE=Halftone
+option.HALFTONE.comment=Trama de puntos de cómic en las sombras.
+option.HALFTONE_AMOUNT=Cantidad de halftone
+option.HALFTONE_AMOUNT.comment=Opacidad de la trama de puntos.
+option.GRAIN=Grano
+option.GRAIN.comment=Grano analógico sobre toda la imagen.
+option.GRAIN_AMOUNT=Cantidad de grano
+option.GRAIN_AMOUNT.comment=Intensidad del grano.
+option.DITHERING=Dithering ordenado
+option.DITHERING.comment=Dithering Bayer con cuantización de color.
+option.PIXELATION=Pixelación
+option.PIXELATION.comment=Píxeles grandes de baja resolución.
+option.PIXELATION_SIZE=Tamaño de píxel
+option.PIXELATION_SIZE.comment=Tamaño de cada bloque de píxel en pixeles de pantalla.
+option.BLOOM=Bloom
+option.BLOOM.comment=Resplandor selectivo de cosas brillantes y emisivas.
+option.BLOOM_AMOUNT=Cantidad de bloom
+option.BLOOM_AMOUNT.comment=Fuerza del resplandor.
+option.BLOOM_TAPS=Calidad del bloom
+option.BLOOM_TAPS.comment=Muestras por píxel. Más es más suave pero más pesado.
+option.EMISSIVE_BOUNCE=Rebote de luz emisiva
+option.EMISSIVE_BOUNCE.comment=Rebote local en espacio de pantalla desde bloques emisivos hacia superficies cercanas.
+option.EMISSIVE_BOUNCE_STRENGTH=Fuerza del rebote emisivo
+option.EMISSIVE_BOUNCE_STRENGTH.comment=Intensidad de la luz coloreada alrededor de bloques emisivos.
+option.AMBIENT_OCCLUSION=Oclusión ambiental
+option.AMBIENT_OCCLUSION.comment=Sombras de contacto en esquinas (espacio de pantalla).
+option.AO_STRENGTH=Fuerza del AO
+option.AO_STRENGTH.comment=Oscuridad de la oclusión ambiental.
+option.AO_SAMPLES=Muestras de AO
+option.AO_SAMPLES.comment=Muestras por píxel del AO.
+option.shadowMapResolution=Calidad de sombras
+option.shadowMapResolution.comment=Resolución del mapa de sombras. Costoso en GPUs débiles.
+option.shadowDistance=Distancia de sombras
+option.shadowDistance.comment=Hasta dónde se dibujan las sombras dinámicas (bloques).
+option.SHADOW_FILTER=Filtro de sombras
+option.SHADOW_FILTER.comment=0 duro, 1 suave (4 muestras), 2 más suave (8 muestras).
+option.NEON_INTENSITY=Intensidad neón
+option.NEON_INTENSITY.comment=Realce de bloques emisivos y brillo de color neón.
+option.NEON_AMBIENT=Bolsas de luz neón
+option.NEON_AMBIENT.comment=Manchas de luz rosa / cian / verde ácido en zonas oscuras y de noche.
+option.RIM_LIGHTING=Luz de contorno
+option.RIM_LIGHTING.comment=Luz de borde de color que separa objetos del fondo.
+option.COLOR_GRADING=Corrección de color
+option.COLOR_GRADING.comment=Tintes por luces y sombras, saturación selectiva y hombro filmico.
+option.GRADE_STRENGTH=Fuerza del grading
+option.GRADE_STRENGTH.comment=Fuerza de la corrección de color.
+option.BRIGHTNESS=Brillo
+option.BRIGHTNESS.comment=Multiplicador global de exposición.
+option.LIGHT_SHAFTS=Godrays (rayos de luz)
+option.LIGHT_SHAFTS.comment=Rayos crepusculares en pantalla del sol/luna a través de nubes, hojas y ventanas. 0 = apagado.
+option.GODRAY_INTENSITY=Intensidad de godrays
+option.GODRAY_INTENSITY.comment=Brillo de los haces de luz.
+option.GODRAY_REACH=Alcance de godrays
+option.GODRAY_REACH.comment=Qué tan lejos hacia la fuente de luz se traza cada rayo (fracción de la distancia).
+option.GODRAY_DECAY=Caída de godrays
+option.GODRAY_DECAY.comment=Qué tan rápido se apagan los haces a lo largo del camino (menor = más cortos).
+option.SHAFT_SAMPLES=Muestras de rayos
+option.SHAFT_SAMPLES.comment=Muestras por píxel de los rayos de luz.
+option.FOG_DENSITY=Densidad de niebla
+option.FOG_DENSITY.comment=Cantidad general de niebla y bruma.
+option.FOG_ANIMATION=Animación de niebla
+option.FOG_ANIMATION.comment=Velocidad de la niebla en movimiento. 0 = quieta.
+option.WIND_STRENGTH=Fuerza del viento
+option.WIND_STRENGTH.comment=Balanceo de hojas, hierba, flores y enredaderas.
+option.WIND_TRAILS=Estelas de viento
+option.WIND_TRAILS.comment=Estelas blancas suaves que fluyen sobre la vegetación en movimiento.
+option.WIND_TRAIL_STRENGTH=Intensidad de estelas
+option.WIND_TRAIL_STRENGTH.comment=Opacidad de las cintas direccionales del viento.
+option.WATER_DISTORTION=Olas de agua
+option.WATER_DISTORTION.comment=Altura de olas, normales y refracción.
+option.WATER_REFLECTIONS=Reflejos de agua
+option.WATER_REFLECTIONS.comment=0 solo cielo, 1 espacio de pantalla, 2 espacio de pantalla HQ.
+option.ATMOSPHERIC_NOISE=Ruido atmosférico
+option.ATMOSPHERIC_NOISE.comment=Variación de densidad dentro de la niebla.
+option.WEATHER_EFFECTS=Efectos de clima
+option.WEATHER_EFFECTS.comment=Charcos, luz fría de lluvia, pulsos de tormenta.
+option.BIOME_ATMOSPHERE=Atmósfera por bioma
+option.BIOME_ATMOSPHERE.comment=Niebla, agua y tonos siguen al bioma donde estás.
+option.AMBIENT_MOTES=Partículas flotantes
+option.AMBIENT_MOTES.comment=Polen, luciérnagas, brasas y polvo ancladas al mundo.
+option.MOTES_AMOUNT=Cantidad de partículas
+option.MOTES_AMOUNT.comment=Brillo y densidad de las partículas.
+option.PS1_MODE=Modo PS1
+option.PS1_MODE.comment=Fuerza jitter de vértices, dithering y color de 32 niveles.
+option.VERTEX_JITTER=Jitter de vértices
+option.VERTEX_JITTER.comment=Ajusta vértices a una rejilla de baja resolución como la PS1.
+option.JITTER_RES=Rejilla del jitter
+option.JITTER_RES.comment=Divisor de pantalla para la rejilla. Más alto = más tosco.
+option.CRT_EFFECT=CRT
+option.CRT_EFFECT.comment=Líneas de escaneo, máscara de fósforo y ligera curvatura.
+option.VHS_EFFECT=VHS
+option.VHS_EFFECT.comment=Temblor de cinta, sangrado de color y una banda de tracking lenta.
+option.RETRO_COLOR_BANDING=Bandas de color
+option.RETRO_COLOR_BANDING.comment=Cuantiza el color a una paleta limitada.
+option.RETRO_LEVELS=Niveles de color
+option.RETRO_LEVELS.comment=Niveles por canal al usar bandas / dithering.
+option.CHROMATIC_ABERRATION=Aberración cromática
+option.CHROMATIC_ABERRATION.comment=Separación RGB hacia los bordes. 0 = apagado.
+option.DARK_ATMOSPHERE=Atmósfera oscura
+option.DARK_ATMOSPHERE.comment=Medios tonos más profundos y noches más oscuras, conserva detalle.
+option.NIGHT_DISTORTION=Distorsión nocturna
+option.NIGHT_DISTORTION.comment=Deformación lenta y sutil de noche y en cuevas.
+option.SUPERNATURAL_FOG=Niebla sobrenatural
+option.SUPERNATURAL_FOG.comment=Bolsas de niebla violeta / verde azulado de noche y en pantanos.
+option.VIGNETTE=Viñeta
+option.VIGNETTE.comment=Oscurecimiento suave de las esquinas.
+option.VIGNETTE_AMOUNT=Cantidad de viñeta
+option.VIGNETTE_AMOUNT.comment=Fuerza de la viñeta.
+option.ANTIALIASING=Suavizado de bordes (AA)
+option.ANTIALIASING.comment=Suavizado de dientes de sierra en siluetas y líneas de tinta según contraste de bordes.
+option.SURFACE_RELIEF=Relieve de superficie
+option.SURFACE_RELIEF.comment=Profundidad pseudo-3D según el contraste de la textura; grietas y marcas oscuras reciben luz. 0 = apagado.
+option.LIGHT_GLINTS=Reflejos de luz
+option.LIGHT_GLINTS.comment=Reflejos cuadrados y distorsionados del sol/luna y brillo de luces cercanas sobre las texturas. 0 = apagado.
+option.LIGHT_FLARES=Destellos de fuentes de luz
+option.LIGHT_FLARES.comment=Destello en forma de estrella que nace exactamente en el bloque emisor. 0 = apagado.
+option.VOLUMETRIC_LIGHT=Rayos de luz volumétricos
+option.VOLUMETRIC_LIGHT.comment=Rayos de luz reales (mapa de sombras) entre hojas, vidrio y agua (teñidos por vidrio de color). 0 = apagado.
+option.COLORED_SHADOWS=Luz de color a través del vidrio
+option.COLORED_SHADOWS.comment=El vidrio de color y el agua tiñen la luz que los atraviesa.
+option.WATER_CAUSTICS=Cáusticas del agua
+option.WATER_CAUSTICS.comment=Red de luz animada sobre superficies iluminadas a través del agua.
+option.WIND_STREAKS=Estelas de viento en el mundo
+option.WIND_STREAKS.comment=Estelas blancas suaves que viajan con el viento, ancladas al mundo. 0 = apagado.
+option.WIND_LEAVES=Hojas arrastradas por el viento
+option.WIND_LEAVES.comment=Hojas que giran y viajan con las estelas de viento (pétalos en cerezos).
+option.REALISM=Realismo
+option.REALISM.comment=Mezcla la estilización (tinta, bandas, grabado, pintura) hacia un aspecto natural conservando paleta y atmósfera. 0 = estilo artístico completo.
+option.IMAGE_SHARPEN=Nitidez de detalle
+option.IMAGE_SHARPEN.comment=Máscara de nitidez para texturas más definidas. 0 = apagado.
+option.CONTACT_SHADOWS=Sombras de contacto
+option.CONTACT_SHADOWS.comment=Sombras finas por trazado de rayos en pantalla hacia la luz (detalles pequeños, plantas, bordes). 0 = apagado.
+option.SCREEN_GI=Rebote de color (GI ligero)
+option.SCREEN_GI.comment=Sangrado de color en pantalla entre superficies iluminadas cercanas. No es iluminación global real. 0 = apagado.
+option.REFLECTIVE_MATERIALS=Reflejos de materiales
+option.REFLECTIVE_MATERIALS.comment=Metal, cristal y minerales reflejan el mundo. 1 cielo, 2 espacio de pantalla. 0 = apagado.
+option.NIGHT_AURORA=Aurora nocturna
+option.NIGHT_AURORA.comment=Cortinas suaves de aurora verde azulado/magenta en cielos nocturnos despejados.
+option.ART_DECO_SKY=Cielo art déco
+option.ART_DECO_SKY.comment=Rayos geométricos de sol naciente al atardecer y un anillo fino alrededor de la luna.
+option.WATER_FOAM=Espuma de orilla
+option.WATER_FOAM.comment=Espuma animada donde el agua toca el suelo.
+option.LIGHT_FLICKER=Parpadeo de luz viva
+option.LIGHT_FLICKER.comment=Parpadeo sutil, como de llama, de la luz de bloque.
+option.CLOUD_SHADOWS=Sombras de nubes a la deriva
+option.CLOUD_SHADOWS.comment=Manchas lentas de luz y sombra recorren el paisaje en días despejados.
+option.LEAF_VARIATION=Manchas de hojas otoñales
+option.LEAF_VARIATION.comment=Manchas doradas y borgoña entre el follaje verde.
+option.LAYERED_HAZE=Bruma en capas
+option.LAYERED_HAZE.comment=La bruma de distancia se escalona en planos pintados (siluetas románticas).
+option.HALATION=Halación de película
+option.HALATION.comment=Resplandor rojizo cálido alrededor de las luces más brillantes, como película analógica.
+option.REFLECTION_BLUR=Desenfoque de reflejos
+option.REFLECTION_BLUR.comment=Qué tan suaves y difusos son los reflejos (espejos borrosos).
+option.SOFT_MIRRORS=Espejos suaves del escenario
+option.SOFT_MIRRORS.comment=Piedra, madera, nieve y suelos reflejan levemente el escenario en ángulos rasantes. 1 cielo, 2 espacio de pantalla. 0 = apagado.
+option.SURFACE_BOUNCE=Rebote de luz de vidrio/agua/metal
+option.SURFACE_BOUNCE.comment=Agua, vidrio, hielo, metal y minerales lanzan luz sobre superficies cercanas (luz danzante del agua). 0 = apagado.
+option.VOLUMETRIC_CLOUDS=Nubes volumétricas
+option.VOLUMETRIC_CLOUDS.comment=Nubes translúcidas con forma, iluminadas desde dentro, con borde plateado y autosombra. 0 = nubes vanilla.
+option.MIRROR_REFLECTIONS=Reflejos de espejo
+option.MIRROR_REFLECTIONS.comment=Agua, metal/hierro, minerales, hielo, vidrio y suelo mojado reflejan formas, siluetas y entidades como espejos (en pantalla: solo lo visible). 3 = lo más literal. 0 = apagado.
+option.IRIDESCENCE=Brillo arcoíris
+option.IRIDESCENCE.comment=Brillo de arcoíris (película fina) en agua, charcos de lluvia, hielo, vidrio, cristales y reflejos de metal. 0 = apagado.
+option.REFRACTION=Refracción cristalina
+option.REFRACTION.comment=El vidrio, el hielo y el agua doblan lo que hay detrás con facetas de cristal; nivel 2+ separa los colores (dispersión). 0 = apagado.
+option.HELD_LIGHT=Luz en la mano
+option.HELD_LIGHT.comment=Antorchas, linternas y otras luces en tu mano iluminan lo que las rodea.
+option.EYE_ADAPTATION=Adaptación del ojo
+option.EYE_ADAPTATION.comment=En cuevas y noches cerradas los medios tonos más oscuros suben suavemente para que el detalle siga legible.
+option.LENS_RAIN=Lluvia en la lente
+option.LENS_RAIN.comment=Unas pocas gotas lentas resbalan por la pantalla al aire libre cuando llueve.
+option.RAINBOW=Arcoíris tras la lluvia
+option.RAINBOW.comment=Un arco iris suave frente a un sol bajo mientras el suelo sigue mojado.
+option.PLAYER_REFLECTION=Reflejo del jugador
+option.PLAYER_REFLECTION.comment=El agua, el metal, el hielo, el vidrio y el suelo mojado muestran una silueta suave de ti al mirarlos desde arriba (solo primera persona).
+option.WATER_LIGHT_PILLARS=Reflejos verticales de luz
+option.WATER_LIGHT_PILLARS.comment=Las fuentes de luz se reflejan en el agua como estelas verticales, tanto las de arriba como las de debajo. 0 = apagado.
+option.WATER_TURBULENCE=Turbulencia bajo el agua
+option.WATER_TURBULENCE.comment=Lo que hay bajo el agua se ve ondulado y algo borroso visto desde arriba, más con la profundidad. 0 = apagado.
+option.PLAYER_BODY_ANIM=Reflejo del cuerpo animado
+option.PLAYER_BODY_ANIM.comment=El espejo muestra un cuerpo completo (cabeza, torso, brazos, piernas) que gira con tu cámara y camina cuando te mueves. Requiere Reflejo del jugador.
+option.SSR_ENABLED=SSR (reflejos en espacio de pantalla)
+option.SSR_ENABLED.comment=Interruptor general de los reflejos por trazado de rayos en pantalla. Apagado = reflejos solo del cielo.
+option.SSR_STRENGTH=Fuerza del reflejo
+option.SSR_STRENGTH.comment=Fuerza general de los reflejos en agua, metal, hielo, vidrio, minerales y suelo mojado.
+option.SSR_MAX_DISTANCE=Distancia máxima de reflejo
+option.SSR_MAX_DISTANCE.comment=Hasta dónde (bloques) viaja un rayo de reflejo antes de rendirse.
+option.SSR_STEPS=Pasos del trazado de rayos
+option.SSR_STEPS.comment=Muestras por rayo de reflejo. Más = más preciso y más pesado.
+option.FRESNEL_STRENGTH=Fuerza de Fresnel
+option.FRESNEL_STRENGTH.comment=Más alto = las superficies reflejan más incluso vistas de frente.
+option.REFLECTION_FADE=Desvanecimiento del reflejo
+option.REFLECTION_FADE.comment=Desvanece suavemente los reflejos en los bordes de pantalla y a larga distancia. 0 = corte duro.
+option.GRAY_FILTER=Filtro gris suave
+option.GRAY_FILTER.comment=Velo gris neutro muy ligero (algo desaturado, sin tinte cálido/anaranjado). 0 = apagado.
+option.SUN_GLITTER=Estela de brillo del sol/luna
+option.SUN_GLITTER.comment=Una estela de destellos sobre el agua bajo el sol o la luna (un reflejo, no un segundo sol). 0 = apagado.
+screen.STYLE=Estilo
+screen.LIGHTING=Iluminación
+screen.ATMOSPHERE=Atmósfera
+screen.RETRO=Retro
+screen.HORROR=Terror
+profile.DREAMER=DREAMER (predeterminado)
+profile.SHIBUYA_PUNK=SHIBUYA PUNK
+profile.GOTHIC_NIGHTMARE=GOTHIC NIGHTMARE
+profile.RETRO_ANOMALY=RETRO ANOMALY
+profile.PAINTED_WORLD=PAINTED WORLD
+profile.POTATO=POTATO (rendimiento)
+profile.LOW=LOW (rendimiento)
+profile.MEDIUM=MEDIUM (rendimiento)
+profile.HIGH=HIGH (rendimiento)
+profile.ULTRA=ULTRA (no para GPUs débiles)
+profile.HYPERREAL=HYPERREAL (realismo pictórico)

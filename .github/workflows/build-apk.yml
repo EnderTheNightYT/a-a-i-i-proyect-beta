@@ -1,0 +1,50 @@
+name: Compilar APK Android
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: URL HTTPS del juego publicado
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    env:
+      SITE: ${{ inputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@v3
+      - run: pip install Pillow
+      - run: bun install --frozen-lockfile
+      - run: bun add @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+      - run: python scripts/prepare-native.py
+      - run: bunx vite build
+      - run: |
+          mkdir -p www
+          cp -r .output/public/. www/
+          test -f www/index.html || cp www/_shell.html www/index.html
+          bunx cap add android
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/src/main/AndroidManifest.xml')
+          s=p.read_text().replace('<activity','<activity android:screenOrientation="sensorLandscape"',1)
+          p.write_text(s)
+          PY
+          bunx cap sync android
+      - working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ars-anima-android
+          if-no-files-found: error
+          path: android/app/build/outputs/apk/debug/app-debug.apk

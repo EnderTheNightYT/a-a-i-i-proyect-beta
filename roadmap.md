@@ -1,10 +1,12 @@
 # Ars Anima — trabajo solicitado
-- [ ] Restaurar el juego completo y aplicar el paquete de cambios de animación.
-- [ ] Cámara más alejada y cómoda; HUD legible y controles táctiles separados.
-- [ ] Revisar rendimiento, colisiones y predicción multijugador con pruebas.
-- [ ] Auditar y adaptar los shaders originales conservando ambos modos gráficos.
-- [ ] Cuentas Google y guardado privado en Lovable Cloud.
-- [ ] Fabricación, componentes y experiencia por uso de armas.
-- [ ] Preparar y verificar versiones instalables Windows y Android.
-- [ ] Verificar partidas reales, documentar resultados y entregar lo disponible.
-- [ ] Importar usuarios y registros existentes — faltan exportaciones.
+- [x] Restaurar juego, recursos y paquete de animación.
+- [x] Cámara más alejada y estable; HUD y controles Android separados.
+- [x] Pruebas de colisiones continuas, maestría y guardado; partida y dos invitados conectados.
+- [x] Auditar shaders y adaptar iluminación cel; conservar ambos caminos gráficos.
+- [x] Preparar flujos Windows/Android y documentar resultados en docs/VALIDACION.md.
+- [ ] Port completo y comparación WebGPU/GPU real — requiere adaptación restante y dispositivo compatible; auditoría detalla diferencias.
+- [ ] .exe/APK y Google nativo — requiere publicación, ejecución de compilaciones y retorno nativo verificado.
+- [ ] Google real y premios multijugador con nueva Cloud — requiere inicio Google del usuario y configuración/despliegue del servidor conservado.
+- [ ] Usuarios y registros anteriores — faltan exportaciones CSV/JSON.
+- [ ] Completar el bot antiguo de piso 1 — no validó fin de piso; requiere revisar su navegación antes de afirmar completitud.
+- [ ] FPS, ping, sonido y comodidad reales — requiere medición en PC/Android.

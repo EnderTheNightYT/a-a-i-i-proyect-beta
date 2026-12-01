@@ -7,10 +7,11 @@ describe("walk sway", () => {
     const s = { phase: 0, amount: 0 };
     for (let i = 0; i < 60; i++) { const r = stepWalkSway(s, 1 / 60, 0, true); expect(r.x).toBe(0); }
   });
-  it("sways only a couple of pixels while walking", () => {
+  it("keeps walking sway below half a source pixel", () => {
     const s = { phase: 0, amount: 0 }; let max = 0;
     for (let i = 0; i < 300; i++) max = Math.max(max, Math.abs(stepWalkSway(s, 1 / 60, 3, true).x));
-    expect(max).toBeGreaterThan(0.5);
+    expect(max).toBeGreaterThan(0.2);
+    expect(max).toBeLessThan(0.5);
     expect(max).toBeLessThanOrEqual(WALK_SWAY.sidePx);
   });
 });
