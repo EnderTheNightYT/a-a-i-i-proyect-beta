@@ -4,6 +4,7 @@ import { Users, Copy, Crown, Wifi, WifiOff, Skull, ShieldCheck, Swords, LogOut, 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CLASSES, RARITY } from "../data";
+import { readPariahUnlock } from '../pariah-unlock';
 import { DIFFICULTIES } from "../difficulty";
 import { subclasses } from "../subclasses";
 import { useAccount, signInGoogle } from "../cloud";
@@ -132,7 +133,7 @@ export function MpLobby() {
           </div>)}
         </div>
         <h3 className="title-gothic text-lg text-rarity-2 mt-4">TU PERSONAJE</h3>
-        <div className="class-grid mt-2">{CLASSES.map(c => <Button key={c.id} variant="ghost" aria-pressed={me?.clsId === c.id} className={`choice-card text-left h-auto ${me?.clsId === c.id ? "choice-active" : ""}`} onClick={() => cfg({ clsId: c.id, subclassId: subclasses(c.id)[0]?.id ?? "" })}><div><div className="title-gothic class-name text-primary">{c.name}</div><div className="text-[10px] font-pixel">{c.melee} + {c.ranged}</div></div></Button>)}</div>
+        <div className="class-grid mt-2">{CLASSES.filter(c => c.id !== 'pariah' || readPariahUnlock().unlocked).map(c => <Button key={c.id} variant="ghost" aria-pressed={me?.clsId === c.id} className={`choice-card text-left h-auto ${me?.clsId === c.id ? "choice-active" : ""}`} onClick={() => cfg({ clsId: c.id, subclassId: subclasses(c.id)[0]?.id ?? "" })}><div><div className="title-gothic class-name text-primary">{c.name}</div><div className="text-[10px] font-pixel">{c.melee} + {c.ranged}</div></div></Button>)}</div>
         <div className="flex flex-wrap gap-2 mt-2">{subclasses(cls.id).map(s => <Button key={s.id} variant="ghost" aria-pressed={me?.subclassId === s.id} className={`choice-card text-xs ${me?.subclassId === s.id ? "choice-active" : ""}`} onClick={() => cfg({ subclassId: s.id })}>{s.name}</Button>)}</div>
         <div className="font-pixel text-[11px] text-muted-foreground mt-3">ESPECIALIZACIÓN PRINCIPAL (×1.6 puntos en su categoría)</div>
         <div className="grid gap-2 mt-1 sm:grid-cols-5">{ROLE_IDS.map(r => <Button key={r} variant="ghost" aria-pressed={me?.role === r} className={`choice-card text-left h-auto ${me?.role === r ? "choice-active" : ""}`} onClick={() => cfg({ role: r, role2: me?.role2 === r ? "" : me?.role2 ?? "" })}><div><div className="title-gothic text-primary">{ROLES[r].name}</div><div className="text-[10px] text-muted-foreground whitespace-normal">{ROLES[r].blurb}</div></div></Button>)}</div>

@@ -1,5 +1,10 @@
 // @ts-nocheck
 import { LEGIBILITY } from "./sprite-legibility";
+import { CodeRedemption } from './CodeRedemption';
+import { drawPariahPerception } from './pariah-game';
+import { readPariahUnlock } from './pariah-unlock';
+import pariahPortrait from '@/assets/pariah-portrait.jpg';
+import pariahHands from '@/assets/pariah-hands.png';
 import { BeatCue } from "./BeatCue";
 import bellMusic from "@/assets/the-bell-that-never-rings-floor-one.mp3.asset.json";
 import { useEffect, useRef, useState } from "react";
@@ -135,7 +140,7 @@ export default function GameView() {
     ctx.imageSmoothingEnabled = false;
     let spriteWorld: SpriteWorld | null = null;
     try { spriteWorld = new SpriteWorld(); } catch (e) { console.warn('Vista 3D no disponible; se mantiene la perspectiva original.', e); }
-    const renderWorld = () => { const alt=!!spriteWorld&&!spriteWorld.lost&&g.camera.mode!=='fp'&&g.mode!=='title'; if(canvas.current){canvas.current.style.objectFit=alt?'fill':'cover';canvas.current.dataset.camera=g.camera.mode;} if (alt) spriteWorld.frame(g, ctx); else {g.worldReticle=null;g.render(ctx);} if (canvas.current && g.mode === 'play') canvas.current.dataset.sceneReady = 'true'; };
+    const renderWorld = () => { const alt=!!spriteWorld&&!spriteWorld.lost&&g.camera.mode!=='fp'&&g.mode!=='title'; if(canvas.current){canvas.current.style.objectFit=alt?'fill':'cover';canvas.current.dataset.camera=g.camera.mode;} if (alt) spriteWorld.frame(g, ctx); else {g.worldReticle=null;g.render(ctx);} drawPariahPerception(g,ctx); if (canvas.current && g.mode === 'play') canvas.current.dataset.sceneReady = 'true'; };
     let zoneStreamer: ZoneStreamer | null = null; let cleanupBoot = () => {};
     const hybrid = gpuHost.current ? new HybridRenderer(gpuHost.current, matchMedia("(pointer: coarse)").matches) : null; gfxRef = hybrid;
     const occ = new Uint8Array(MAP_SIZE * MAP_SIZE * 2);
@@ -148,7 +153,7 @@ export default function GameView() {
     (async () => {
       const t0 = performance.now();
       const urls = [...new Set([...Object.values(ART), ...Object.values(HUD_ART), paper, ...Object.values(SCENES).map(s => s.image)].filter((u): u is string => typeof u === 'string'))];
-      ['atlas', 'player', 'proj', 'terrain', 'walls', 'anim', 'scene'].forEach(id => tracker.add(id, 4)); urls.forEach(u => tracker.add(u));
+      ['atlas', 'player', 'proj', 'terrain', 'walls', 'anim', 'scene', 'pariah'].forEach(id => tracker.add(id, 4)); urls.forEach(u => tracker.add(u));
       tracker.status = 'Cargando texturas...'; push();
       // Recursos importantes: hasta 3 intentos. Si aun así fallan, se avisa y se juega igual (nunca se queda colgado).
       const step = async (id: string, fn: () => Promise<unknown>, required: boolean) => {
@@ -160,6 +165,7 @@ export default function GameView() {
       let pool = 0; const limited = async (fn: () => Promise<unknown>) => { while (pool >= 6) await new Promise(r => requestAnimationFrame(r)); pool++; try { return await fn(); } finally { pool--; } };
       try {
         await Promise.all([
+          step('pariah', async () => { g.sprites.pariahHands = await load(pariahHands); }, false),
           step('atlas', async () => { tracker.set('atlas', 'download'); const sprites = await loadAtlas(); tracker.set('atlas', 'validate'); if (!sprites.sombra || !sprites.sword) throw new Error('Sprites esenciales ausentes'); Object.assign(g.sprites, sprites); g.sprites.boss = sprites.librero; g.sprites.enemy = sprites.sombra; g.weaponImg = sprites.sword; try { const bi = await load(bookWorldUrl); const bc = document.createElement('canvas'); const k = 128 / Math.max(bi.width, bi.height); bc.width = Math.round(bi.width * k); bc.height = Math.round(bi.height * k); const bx = bc.getContext('2d'); if (bx) { bx.imageSmoothingEnabled = true; bx.drawImage(bi, 0, 0, bc.width, bc.height); } g.sprites.palimpsesto = bc; } catch { /* the book falls back to the generic tome */ g.sprites.palimpsesto = sprites.book; } }, true),
           step('player', async () => { if (!(await loadPlayerAtlas(playerAtlasAsset.url))) throw new Error('Sprite del jugador ausente'); }, true),
           step('proj', async () => { g.projSprites = await loadProjectileSprites(); }, false),
@@ -537,8 +543,8 @@ function Hud({ s, g, mini }: { s: ReturnType<Game["snapshot"]>; g: Game; mini: R
       </div>
       {w && <div className="paper-sheet weapon-sheet text-right text-[10px]">
         <div className={RC[w.rarity]}>{w.name}</div>
-        <div className="text-muted-foreground">{w.base?.dice[0]}d{w.base?.dice[1]} ×{w.dmgMult} · crít {w.crit}% · {w.affixes?.join(" ")}</div>
-        <div className="text-rarity-2">{s.aiming ? (s.aimT>=1 ? '◉ DISPARO CARGADO' : `◉ CARGANDO ${Math.round(s.aimT*100)}%`) : s.chargeT>0 ? `⚔ ${Math.round(s.chargeT/meleeMode(w.base,true).charge*100)}%` : w.base?.ranged ? 'MANTÉN APUNTAR · CARGAR' : `${meleeMode(w.base,false).shape==='circle'?'CÍRCULO':meleeMode(w.base,false).shape==='thrust'?'ESTOCADA':'CORTE'} · CARGADO`}{s.attackCd>0 && ` · ${s.attackCd.toFixed(1)}s`}</div>
+        <div className="text-muted-foreground">{g.cls.id === 'pariah' ? (g.slot === 0 ? 'DAÑO FÍSICO FIJO · SIN CRÍTICOS' : `${g.ranged.mag ?? 0} / 7 FRAGMENTOS`) : <>{w.base?.dice[0]}d{w.base?.dice[1]} ×{w.dmgMult} · crít {w.crit}% · {w.affixes?.join(" ")}</>}</div>
+        <div className="text-rarity-2">{g.cls.id === 'pariah' ? (s.chargeT > 0 ? `GOLPE DOBLE · ${Math.min(100,Math.round(s.chargeT/.75*100))}%` : g.slot === 0 ? 'PUÑOS' : 'ARSENAL DE RUINAS') : s.aiming ? (s.aimT>=1 ? '◉ DISPARO CARGADO' : `◉ CARGANDO ${Math.round(s.aimT*100)}%`) : s.chargeT>0 ? `⚔ ${Math.round(s.chargeT/meleeMode(w.base,true).charge*100)}%` : w.base?.ranged ? 'MANTÉN APUNTAR · CARGAR' : `${meleeMode(w.base,false).shape==='circle'?'CÍRCULO':meleeMode(w.base,false).shape==='thrust'?'ESTOCADA':'CORTE'} · CARGADO`}{s.attackCd>0 && ` · ${s.attackCd.toFixed(1)}s`}</div>
       </div>}
     </div>
   );
@@ -700,6 +706,8 @@ function Legacy({ g }: { g: Game }) {
 }
 
 function Title({ g }: { g: Game }) {
+  const [pariahUnlocked, setPariahUnlocked] = useState(false);
+  useEffect(() => { setPariahUnlocked(readPariahUnlock().unlocked); }, []);
   const [statistics, setStatistics] = useState(false);
   const [profile, setProfile] = useState(false);
   const [online, setOnline] = useState(false);
@@ -736,7 +744,8 @@ function Title({ g }: { g: Game }) {
       {readRunSave() && <Button className="btn-blood mt-4" onClick={() => { const save = readRunSave(); if (save) g.resumeRun(save); }}>REANUDAR RUN <ArrowRight /></Button>}
       <div className="mt-5 class-grid w-full max-w-5xl">
         {CLASSES.map((c, i) => (
-          <Button variant="ghost" key={c.id} onClick={() => setSel(i)} className={`choice-card text-left ${sel === i ? "choice-active" : ""}`}>
+          c.id === 'pariah' && !pariahUnlocked ? null : <Button variant="ghost" key={c.id} onClick={() => { setSel(i); setSub(0); }} className={`choice-card text-left ${sel === i ? "choice-active" : ""}`}>
+            {c.id === 'pariah' && <div className="h-32 flex justify-center"><img src={pariahPortrait} width={768} height={1024} loading="lazy" alt="El Desposeído, con manos envueltas en papel oscuro" className="h-full w-auto object-contain" /></div>}
             <div className="title-gothic class-name text-primary">{c.name}</div>
             <div className="text-xs text-muted-foreground">{c.desc}</div>
             <div className="text-[10px] mt-1 font-pixel">{c.melee} + {c.ranged}</div>
@@ -778,8 +787,7 @@ function Title({ g }: { g: Game }) {
           <ControlsBlock title={t("MECÁNICAS")} groups={MECHANICS} />
         </div>
       </div>
-
-
+      <CodeRedemption onUnlock={() => setPariahUnlocked(true)} />
     </div>
   );
 }
@@ -898,8 +906,8 @@ function Menu({ g, rerender, touch, pad }: { g: Game; rerender: () => void; touc
         )}
         {g.menuTab === "mochila" && (
           <div className="font-pixel space-y-3">
-            <div className="text-sm text-rarity-2">Capacidad {g.carryWeight().toFixed(1)} / {CARRY_LIMIT}</div>
-            <progress className="unlock-progress w-full" aria-label="Capacidad de mochila" max={CARRY_LIMIT} value={g.carryWeight()} />
+            <div className="text-sm text-rarity-2">Capacidad {g.carryWeight().toFixed(1)} / {g.carryLimit()}</div>
+            <progress className="unlock-progress w-full" aria-label="Capacidad de mochila" max={g.carryLimit()} value={g.carryWeight()} />
             <PalimpsestBookCard g={g} open={(v) => { g.palimView = v; g.menuTab = "palimpsestos"; rerender(); }} />
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1 text-xs">
               {(["venda", "racion", "agua", "antidoto", "tonico", "espejo"] as const).map((k) => <Button variant="ghost" key={k} className="stat-box" onClick={act(() => g.use(k))}>{k.toUpperCase()} ×{g.cons[k] ?? 0} · {SUPPLY_WEIGHT[k]} peso<div className="text-[9px] text-muted-foreground">usar</div></Button>)}

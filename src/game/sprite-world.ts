@@ -144,7 +144,7 @@ export class SpriteWorld {
     const renderHeight=ctx.canvas.height,renderWidth=ctx.canvas.width;
     if(this.width!==renderWidth||this.height!==renderHeight){this.width=renderWidth;this.height=renderHeight;this.renderer.setSize(renderWidth,renderHeight,false);this.effects.resize(renderWidth,renderHeight);}
     this.celUniform.value = settings.celShading ? 1 : 0;
-    this.camera.aspect=aspect;this.camera.updateProjectionMatrix();
+    this.camera.aspect=aspect;this.camera.fov=g.cls.id==='pariah'?2*Math.atan(Math.tan(70*Math.PI/360)*.7)*180/Math.PI:70;this.camera.updateProjectionMatrix();
     this.renderer.toneMapping=settings.tonemapper==='agx'?THREE.AgXToneMapping:THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=settings.exposure;
     this.renderer.shadowMap.enabled=settings.shadowQuality>0&&settings.backend!=='canvas2d';
     const shadowSize=settings.shadowQuality>1?1024:512;if(this.sun.shadow.mapSize.x!==shadowSize){this.sun.shadow.map?.dispose();this.sun.shadow.map=null;this.sun.shadow.mapSize.set(shadowSize,shadowSize);}
@@ -166,7 +166,7 @@ export class SpriteWorld {
     else this.aim.set(g.px,g.pz+.45,g.py);
     this.camera.lookAt(this.aim);this.camera.updateMatrixWorld();
     { const e=this.camera.matrixWorld.elements; let fx=-(e[8]??0),fy=-(e[10]??0); if(Math.hypot(fx,fy)<.2){fx=e[4]??0;fy=e[6]??0;} const fl=Math.hypot(fx,fy)||1; let rx=e[0]??1,ry=e[2]??0; const rl=Math.hypot(rx,ry)||1; rx/=rl;ry/=rl; g.viewBasis={fx:fx/fl,fy:fy/fl,rx,ry}; }
-    const fog = this.fogColor.setRGB(...g.region.fog.map(v => Math.max(.08, v / 255)) as [number, number, number]); this.scene.background = fog; if(settings.fogQuality>0){this.fogObj.color.copy(fog);this.fogObj.far=26+4*settings.fogQuality;this.scene.fog=this.fogObj;}else this.scene.fog=null; // reused objects: a new Fog each frame forced material refreshes (stutter)
+    const fog = this.fogColor.setRGB(...g.region.fog.map(v => Math.max(.08, v / 255)) as [number, number, number]); this.scene.background = fog; if(settings.fogQuality>0 || g.cls.id==='pariah'){this.fogObj.color.copy(fog);this.fogObj.far=(26+4*settings.fogQuality)*(g.cls.id==='pariah'?.75:1);this.scene.fog=this.fogObj;}else this.scene.fog=null; // reused objects: a new Fog each frame forced material refreshes (stutter)
     const sun=zoneSun(g.region.id);if(sun){this.sun.color.setRGB(...sun.color);this.sun.intensity=.9+sun.intensity;this.sun.position.set(g.px-sun.dir[0]*8,g.pz+12,g.py-sun.dir[1]*8);this.sun.target.position.set(g.px,g.pz,g.py);}
     this.sun.castShadow=settings.shadowQuality>0;const sd=settings.shadowDistance;Object.assign(this.sun.shadow.camera,{left:-sd,right:sd,top:sd,bottom:-sd});this.sun.shadow.camera.updateProjectionMatrix();
     this.ambient.color.setRGB(.55,.65,.78);this.ambient.groundColor.setRGB(.25,.18,.2);this.ambient.intensity=.8+settings.globalIllumination*.1;
@@ -195,6 +195,7 @@ export class SpriteWorld {
       const p = new THREE.Vector3(e.x, e.z + t.scale * ext + .1, e.y).project(this.camera);
       if (p.z < 1 && p.z > -1) g.enemyLabels.push({ x: (p.x + 1) * 160, y: (1 - p.y) * 100, w: 24, depth: 1, hp: Math.max(0, e.hp / e.hpMax), brk: Math.max(0, e.brk / e.brkMax), name: t.name, state: '', elite: !!e.elite, boss: e.kind === 'librero', miniBoss: !!e.miniBoss, tele: e.tele > 0, retreat: false, alert: false, notice: false });
     }
+    if(!settings.comfortMode)for(const phantom of g.phantoms){const image=g.frame(phantom.kind,'idle',g.time*8%12)??g.sprites[phantom.kind];this.billboard(image,phantom.x,phantom.y,g.floorHeight(phantom.x,phantom.y),1);}
     for (const b of g.barks) {
       const t = ENEMY_TYPES[b.e.kind]; if (!t) continue;
       const p = new THREE.Vector3(b.e.x, b.e.z + t.scale + .35, b.e.y).project(this.camera);

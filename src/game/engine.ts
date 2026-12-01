@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { PARIAH, newPariahState } from "./pariah";
+import { isPariah, pariahAction, pariahFx, pariahStrike, settlePariahDebt, takePariahDamage, updatePariah, drawPariahHands } from "./pariah-game";
 import { practiceWeapon } from "./weapon-practice";
 import { sweptPlayerContact } from "./combat-hitbox";
 import { applyFloor, captureFloor, type FloorState } from "./floor-save";
@@ -174,6 +176,7 @@ export class Game {
   temp = 50;
   stillT = 0; lastDashT = 9; sneaking = false; ductMsgT = -9; ceilMsgT = -9; safeX = 2.5; safeY = 2.5;
   killStreak = 0; streakT = 0; streakMax = 0;
+  pariah = newPariahState(); pariahReflecting = false;
   fatigue = 0; needEpisodeT = 30; needBlur = 0; sitting = false; vendorTalkCd = 0;
   mirrorBuff: { id: MirrorBuffId; t: number } | null = null;
   attrs: Record<string, number> = {}; attrPoints = 0;
@@ -197,6 +200,7 @@ export class Game {
   skillEvent(kind: ChargeKind, amount = 1) { const s = this.classSkill(); if (!s) return; const before = this.skillCharge; this.skillCharge = chargeSkill(s, this.skillCharge, kind, amount); if (before < s.need && this.skillCharge >= s.need && kind !== "time") this.float(`✦ ${s.name.toUpperCase()} LISTA (B)`, "#9cf"); else if (before < s.need && this.skillCharge >= s.need) this.float(`✦ ${s.name.toUpperCase()} LISTA`, "#9cf"); }
   /** Habilidad activa de clase: efecto propio, luego se vacía la recarga. */
   useClassSkill() {
+    if (isPariah(this)) return; // Processed by the same input/update lifecycle.
     const s = this.classSkill(); if (!s) return;
     if (this.skillCharge < s.need) { this.float(`${s.name}: ${Math.floor(this.skillCharge)}/${s.need}`, "#8a8a9a"); return; }
     this.skillCharge = 0; const cos = Math.cos(this.ang), sin = Math.sin(this.ang), lvl = 1 + this.level * 0.08;
@@ -213,7 +217,8 @@ export class Game {
   }
   subclassFx() { return subclassMods(this.cls.id, this.subclassId); }
   carryWeight() { return carryWeight(this.bag, [this.melee, this.ranged, ...(this.armor ? [this.armor] : [])].filter(Boolean), this.mats, this.cons, this.ammo, this.bombs, this.keys); }
-  canCarry(weight: number) { return fitsCarry(this.carryWeight(), weight); }
+  carryLimit() { return CARRY_LIMIT * (isPariah(this) ? PARIAH.carry : 1); }
+  canCarry(weight: number) { return isPariah(this) ? this.carryWeight()+weight<=this.carryLimit() : fitsCarry(this.carryWeight(), weight); }
   receiveItem(item: Item) {
     if (this.canCarry(itemWeight(item))) { this.bag.push(item); if (item.kind === 'weapon') this.foundWeapon(item); }
     else { this.pickups.push({ x: this.px + Math.cos(this.ang), y: this.py + Math.sin(this.ang), kind: 'item', item, bob: 0 }); this.msg('Mochila llena: el objeto queda en el suelo.'); }
@@ -815,6 +820,7 @@ export class Game {
   }
   /** Fin de nivel: méritos de portal, nivel y 100%; muestra el recuento. */
   finishFloor() {
+    if(isPariah(this)){settlePariahDebt(this);if(this.hp<=0)return;this.combo=this.comboT=0;this.pariah.waveIndex=-1;}
     this.score.gain("portal"); this.score.gain("floor");
     const loot = ["item","gold","mat","food","water","ammo","key"];
     const checks = [
@@ -972,11 +978,12 @@ export class Game {
   dotHurt(src: string, dt: number) { this.track("damageTaken", dt * (src === "fuego" ? 3 : src === "veneno" ? 1.5 : 1), src); const c = damageCause(src); this.lastHurt = c.label; const t = (this.dotMsgCd[src] ?? 0) - dt; if (t <= 0) { this.dotMsgCd[src] = 2.5; this.hurtCounts[c.label] = (this.hurtCounts[c.label] ?? 0) + 1; this.floats.push({ text: `-PV · ${c.label.toUpperCase()}`, color: c.color, t: 1, x: rnd(-12, 12), y: 0, hurt: true }); } else this.dotMsgCd[src] = t; }
 
   recalc() {
+    if(isPariah(this))this.armor=null;
     const res = this.mod("RES"), agi = this.mod("AGI"), int = this.mod("INT"), vol = this.mod("VOL"), pre = this.mod("PRE");
     this.mastery = this.masteryForGrade();
     // Fórmulas d120 de Ars Anima, Edición 2. Los bonos de habilidades/pactos se aplican después.
     const lb = levelBonus(this.level);
-    this.hpMax = Math.max(1, 20 + lb.hp + this.levelPerks.hp + res * 5 + this.grado * 3 + (this.has("piel") ? 15 : 0) - (this.hasP("sangre") ? 20 : 0));
+    this.hpMax = Math.max(1, 20 + lb.hp + this.levelPerks.hp + res * 5 + this.grado * 3 + (this.has("piel") ? 15 : 0) - (this.hasP("sangre") && !isPariah(this) ? 20 : 0));
     this.stamMax = Math.max(1, 6 + agi + res + lb.stam + this.levelPerks.stam);
     this.mhMax = Math.max(1, 8 + vol + pre); this.mh = Math.min(this.mh, this.mhMax);
     this.lumbreMax = Math.max(1, 4 + int + vol + this.mastery + (this.has("lumbre1") ? 3 : 0) + (["resonante", "hereje"].includes(this.cls.id) ? 2 : 0));
@@ -1052,6 +1059,8 @@ export class Game {
   makeArmor(): Item { const r = ri(0, 3); return { uid: UID++, kind: "armor", name: pick(["Chaqueta acolchada", "Coraza de hueso", "Gabardina rúnica", "Malla del Hilo"]) + " " + RARITY[r], rarity: r, def: 1 + r + ri(0, 1) }; }
 
   start(cls: ClassDef, diff: string = "normal", resume = false, subclassId = "") {
+    if (isPariah(this) && this.pariah.deferred>0 && this.mode!=="dead") { settlePariahDebt(this); if(this.hp<=0)return; }
+    this.pariah = newPariahState();
     if (this.musicOn) { this.musicOn = false; this.onMusic(false); }
     readStats(); this.meleeStep = this.meleeHitStep = 0; this.meleeLast = -9;
     this.resumed = resume; this.barks = []; if (!resume) { this.runFloors = []; this.runId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
@@ -1068,8 +1077,10 @@ export class Game {
     this.breakValue = 0; this.playerStagger = this.breakDelay = this.parryT = this.parryCd = this.reloadT = 0; this.activePact = null; this.pactCooldowns = {}; this.pactBaneT = 0; this.epiphanyLastStand = false; this.detectionRadius = 10;
     this.skills.clear(); this.pacts = PACTS.filter(pc => this.palim.pacts.includes(pc.id)); this.epiph = []; this.bag = []; this.mats = { tela: 1, hierba: 1, chatarra: 2 };
     this.cons = { venda: 1, antidoto: 1, racion: 1, agua: 1, tonico: 0, espejo: 0 };
-    this.melee = this.makeStarterWeapon(cls.melee); this.ranged = this.makeStarterWeapon(cls.ranged);
+    this.melee = this.makeStarterWeapon(isPariah(this) ? "DAGA" : cls.melee); this.ranged = this.makeStarterWeapon(isPariah(this) ? "PISTOLA" : cls.ranged);
+    if(isPariah(this)){this.melee.name="Puños del Desposeído";this.melee.practiceEnabled=false;this.melee.crit=0;this.ranged.name="Arsenal de Ruinas";this.ranged.mag=this.ranged.magMax=0;this.xpNext=Math.ceil(this.xpNext*PARIAH.xp);}
     this.armor = { uid: UID++, kind: "armor", name: "Chaqueta acolchada", rarity: 0, def: 2 };
+    if(isPariah(this))this.armor=null;
     this.food = 100; this.thirst = 100; this.ammo = 60 + (cls.id === "tecnomante" ? 12 : 0); this.bombs = cls.id === "ingeniero" ? 3 : 1; this.keys = 0; this.wounds = {}; this.burn = this.poison = this.bleed = 0;
     this.anima = Number(localStorage.getItem("ars_anima_meta") || 0);
     this.recalc(); this.hp = this.hpMax; this.stam = this.stamMax; this.mh = this.mhMax; this.lumbre = this.lumbreMax;
@@ -1102,6 +1113,7 @@ export class Game {
     this.skills = new Set(s.skills ?? []); this.score.load(s.score);
     const hp = this.hp, stam = this.stam, mh = this.mh, lum = this.lumbre; this.recalc(); this.hp = Math.min(hp, this.hpMax); this.stam = stam; this.mh = mh; this.lumbre = lum;
     this.genFloor(true);
+    if(isPariah(this)){this.pariah={...newPariahState(),...this.pariah};this.armor=null;}
     this.score.load(s.score);
     const fsOk = applyFloor(this as never, s.fields.floorState as FloorState | undefined);
     const ps = s.fields.pos as { x: number; y: number; ang: number } | undefined;
@@ -1400,6 +1412,7 @@ export class Game {
   // ---------- combate ----------
   roll20() { return ri(1, 20) + this.mod("PER") + this.mod("SUE") + (this.hasE("suerte") ? 1 : 0); }
   attackEnemy(e: Enemy, w: Item, mult = 1, opts: { charged?: boolean; noRoll?: boolean; precision?: boolean; brkBonus?: number } = {}) {
+    if(isPariah(this))return pariahStrike(this,e,mult,!!opts.noRoll);
     if(e.dead || !canUseWeapon(w, this.level)) return false;
     mult *= wearDamage(w);
     const toP = Math.atan2(this.py - e.y, this.px - e.x);
@@ -1499,9 +1512,10 @@ export class Game {
   }
   damageEnemy(e: Enemy, dmg: number, brk: number, hit: FragmentHit = {}) {
     if (e.dead) return;
+    if(dmg>0){e.pariahMeleeOnly=(e.pariahMeleeOnly!==false) && hit.melee===true;e.pariahLastMelee=hit.melee===true;}
     if (dmg > 0) { this.skillEvent("damage", dmg); const ls = this.skillMul("lifesteal"); if (ls) this.heal(dmg * ls); }
     dmg *= downedBonus((e.downT ?? 0) > 0);
-    if ((e.elite === "ESPEJADO" || e.kind === "espejo") && Math.random() < 0.2) { this.hurtPlayer(dmg * 0.3, "reflejo"); this.float("ESPEJADO", "#9cf"); }
+    if ((e.elite === "ESPEJADO" || e.kind === "espejo") && !this.pariahReflecting && Math.random() < 0.2) { this.hurtPlayer(dmg * 0.3, "reflejo"); this.float("ESPEJADO", "#9cf"); }
     { const shield = (e.kind === "soldado" || e.kind === "caballero") && e.stagger <= 0 && shieldBlocks(e.face ?? 0, e.x, e.y, this.px, this.py); const guarded = e.kind !== "soldado" && this.enemies.some((o) => o !== e && !o.dead && o.aware && ((o.kind === "soldado" || o.kind === "caballero") && Math.hypot(o.x - e.x, o.y - e.y) < SQUAD.guardRadius || o.kind === "behemoth" && Math.hypot(o.x - e.x, o.y - e.y) < SQUAD.bulwarkRadius || o.kind === "portaestandarte" && Math.hypot(o.x - e.x, o.y - e.y) < SQUAD.bannerRadius)); dmg *= squadDamageFactor({ shield, guarded, drummed: (e.buff ?? 0) > 0 }); if (shield && e.kind === "caballero" && Math.hypot(this.px - e.x, this.py - e.y) < 2 && Math.random() < 0.35) { this.hurtPlayer(ENEMY_TYPES.caballero.dmg * 0.7, "contraataque"); this.float("¡CONTRAATAQUE DEL CABALLERO!", "#c58aff"); } if (shield) { this.float("¡BLOQUEO CON ESCUDO! Flanquéalo", "#9ab"); this.burst(e.x, e.y, 0.7, "#ccd", 8); brk *= 0.4; } }
     if (!e.aware || dmg > 0) this.alertAllies(e); e.aware = true; this.onSound("hit", hit.style ?? (hit.critical ? "crit" : "ranged")); this.onSound("enemy", e.kind); this.track("damageDealt", Math.min(e.hp, Math.max(0, dmg)), ENEMY_TYPES[e.kind].name); e.hp -= dmg; if (e.hp > 0) this.bark(e, "hit");
     this.dmgNums.push({ x: e.x + rnd(-.15,.15), y: e.y + rnd(-.15,.15), z: e.z + .9, text: String(Math.max(1, Math.round(dmg))), color: dmg >= 20 ? "#ffd34a" : "#ffffff", t: .9 }); this.dmgNums = this.dmgNums.slice(-24);
@@ -1521,6 +1535,7 @@ export class Game {
 
   killEnemy(e: Enemy, glory = false) {
     if (e.dead) return;
+    pariahAction(this,e.pariahMeleeOnly && e.pariahLastMelee ? "meleeKill" : "wrong");
     recordStat(this.runId, "kill");
     if (e.kind === "golem") { e.dead = true; this.spawn("espectro", e.x + .6, e.y); this.spawn("espectro", e.x - .6, e.y); e.dead = false; this.float("EL GÓLEM SE DESHOJA EN ESPECTROS", "#e8c98a"); this.burst(e.x, e.y, .8, "#e8c98a", 26); }
     if (e.kind === "portador") { this.burst(e.x, e.y, .6, "#bdf24a", 30); if (Math.hypot(this.px - e.x, this.py - e.y) < SQUAD.sporeRadius) { this.poison = Math.max(this.poison, 8); this.float("¡ESTALLIDO DE ESPORAS!", "#bdf24a"); } }
@@ -1539,13 +1554,14 @@ export class Game {
     if (this.contract && !this.contract.done) this.contract.kills++;
     if ((canUseWeapon(this.melee, this.level) && this.melee.affixes?.includes("SEGADORA")) || (canUseWeapon(this.ranged, this.level) && this.ranged.affixes?.includes("SEGADORA"))) { if (this.canCarry(.15)) this.ammo += 3; this.stam = this.stamMax; }
     const gm = (this.hasP("babel") ? 1.5 : 1) * (this.activePact?.id === "babel" ? 1.6 : 1);
-    if (Math.random() < (this.killStreak > 1 ? 1 : 0.6) * gm) this.pickups.push({ x: e.x, y: e.y, kind: "gold", n: Math.round(ri(3, 10) * this.floor * gm * this.chipMult()), bob: 0 });
-    { const lr = rollEnemyLoot(e.kind, !!e.elite, gm); if (lr) this.pickups.push({ x: e.x + 0.3, y: e.y, kind: "item", item: this.makeWeapon(lr.type, undefined, lr), bob: 0 }); }
-    if (Math.random() < (e.elite ? 0.2 : 0.04) * gm) this.pickups.push({ x: e.x + 0.3, y: e.y + .3, kind: "item", item: this.makeArmor(), bob: 0 });
-    if (Math.random() < (this.has("recolector") ? 0.7 : 0.4)) this.pickups.push({ x: e.x - 0.3, y: e.y, kind: "mat", mat: pick(Object.keys(MATERIALS)), n: 1, bob: 0 });
-    if (Math.random() < .45) this.pickups.push({ x: e.x + .5, y: e.y + .5, kind: pick(['food', 'water'] as const), bob: 0 });
-    if (Math.random() < .25) this.pickups.push({ x: e.x - .5, y: e.y + .5, kind: 'item', item: { uid: UID++, kind: 'consumable', name: 'venda', id: 'venda', rarity: 0 }, bob: 0 });
-    if (Math.random() < .08) this.pickups.push({ x: e.x, y: e.y + .7, kind: 'item', item: { uid: UID++, kind: 'consumable', name: 'espejo', id: 'espejo', rarity: 1 }, bob: 0 });
+    const dropRate=isPariah(this)?PARIAH.loot:1;
+    if (Math.random() < (this.killStreak > 1 ? 1 : 0.6) * gm*dropRate) this.pickups.push({ x: e.x, y: e.y, kind: "gold", n: Math.round(ri(3, 10) * this.floor * gm * this.chipMult()), bob: 0 });
+    { const lr = rollEnemyLoot(e.kind, !!e.elite, gm); if (lr && (!isPariah(this)||Math.random()<PARIAH.loot)) this.pickups.push({ x: e.x + 0.3, y: e.y, kind: "item", item: this.makeWeapon(lr.type, isPariah(this)?0:undefined, lr), bob: 0 }); }
+    if (Math.random() < (e.elite ? 0.2 : 0.04) * gm*dropRate) this.pickups.push({ x: e.x + 0.3, y: e.y + .3, kind: "item", item: this.makeArmor(), bob: 0 });
+    if (Math.random() < (this.has("recolector") ? 0.7 : 0.4)*(isPariah(this)?PARIAH.loot:1)) this.pickups.push({ x: e.x - 0.3, y: e.y, kind: "mat", mat: pick(Object.keys(MATERIALS)), n: 1, bob: 0 });
+    if (Math.random() < .45*(isPariah(this)?PARIAH.loot:1)) this.pickups.push({ x: e.x + .5, y: e.y + .5, kind: pick(['food', 'water'] as const), bob: 0 });
+    if (Math.random() < .25*(isPariah(this)?PARIAH.loot:1)) this.pickups.push({ x: e.x - .5, y: e.y + .5, kind: 'item', item: { uid: UID++, kind: 'consumable', name: 'venda', id: 'venda', rarity: 0 }, bob: 0 });
+    if (Math.random() < .08*(isPariah(this)?PARIAH.loot:1)) this.pickups.push({ x: e.x, y: e.y + .7, kind: 'item', item: { uid: UID++, kind: 'consumable', name: 'espejo', id: 'espejo', rarity: 1 }, bob: 0 });
     if (e.kind === "librero") {
       recordBoss(this.runId, { floor: this.floor, difficulty: this.difficulty.id, seconds: this.bossFight.seconds, damage: this.bossFight.damage, score: Math.round(this.score.total) });
       this.track("bosses", 1, this.region.boss, {}, `boss-${e.id}`); this.bossDead = true; this.openArena(); this.score.gain("boss"); this.gainMT(); this.msg(`${this.region.boss} CAE. Se abre el portal del refugio.`);
@@ -1565,7 +1581,7 @@ export class Game {
   gainXp(n: number, src: XpSource = "otros") {
     const v = Math.round(n*(this.alterationAt()?.xp??1)); this.xp += v; this.xpLog[src] = (this.xpLog[src] ?? 0) + v;
     while (this.xp >= this.xpNext) {
-      this.onSound("level"); this.xp -= this.xpNext; { const sb = this.openSkills(); this.level++; this.checkSkillUnlocks(sb); } this.score.gain("levelUp"); this.xpNext = xpForLevel(this.level); this.grantClassRewards(); if (this.level === forbiddenZoneLevel(this.floor) && this.forbiddenDoor >= 0) { this.msg("La Zona Prohibida se ha abierto a tu paso: nuevas rutas y enemigos más fuertes."); this.float("ZONA PROHIBIDA DESBLOQUEADA", "#ff5a7a"); } this.sp++; this.attrPoints += ATTR_UP.perLevel; 
+      this.onSound("level"); this.xp -= this.xpNext; { const sb = this.openSkills(); this.level++; this.checkSkillUnlocks(sb); } this.score.gain("levelUp"); this.xpNext = Math.ceil(xpForLevel(this.level)*(isPariah(this)?PARIAH.xp:1)); if(isPariah(this) && this.level%3===0){for(const a of ["FUE","RES","AGI"])this.attrs[a]=Math.min(120,(this.attrs[a]??60)+2);} this.grantClassRewards(); if (this.level === forbiddenZoneLevel(this.floor) && this.forbiddenDoor >= 0) { this.msg("La Zona Prohibida se ha abierto a tu paso: nuevas rutas y enemigos más fuertes."); this.float("ZONA PROHIBIDA DESBLOQUEADA", "#ff5a7a"); } this.sp++; this.attrPoints += ATTR_UP.perLevel; 
       this.recalc(); this.hp = this.hpMax; this.float(`NIVEL ${this.level}`, "#7affc1"); this.msg(`Subes a nivel ${this.level}. +1 punto de habilidad y +1 de atributo.`);
       this.legacy.maxLevel=Math.max(this.legacy.maxLevel,this.level);this.saveLegacy();this.onUI();
       if (this.level % 3 === 0) this.offerPact(); else this.offerLevelPerk();
@@ -1575,7 +1591,7 @@ export class Game {
   openUp(e: Enemy) { e.opening = OPENING.seconds; e.cd = Math.max(e.cd, OPENING.seconds); this.float("¡FALLÓ! CONTRAATACA · DAÑO ×2", "#7affc1"); this.onSound("parry"); }
   heal(n: number) { this.hp = Math.min(this.hpMax, this.hp + n); }
 
-  hurtPlayer(dmg: number, src: string, crit = false, from?: { x: number; y: number }) {
+  hurtPlayer(dmg: number, src: string, crit = false, from?: { x: number; y: number; head?: boolean }) {
     if(this.isSafe())return; this.skillEvent("hurt"); dmg *= this.skillMul("taken") * this.subclassFx().taken * classMods(this.cls.id, this.level).taken * inkFactor(this.inked) * (1 - this.buff().armor) * mementoFactor(this.palimMemento, this.hp, this.hpMax); this.sitting = false;
     { const f = from ?? this.enemies.filter(e=>!e.dead&&e.aware&&Math.hypot(e.x-this.px,e.y-this.py)<4).sort((a,b)=>Math.hypot(a.x-this.px,a.y-this.py)-Math.hypot(b.x-this.px,b.y-this.py))[0];
       { const src = this.enemies.filter(e => !e.dead && Math.hypot(e.x - f?.x, e.y - f?.y) < 1.6)[0]; if (src && dmg > 0) this.bark(src, "hurt"); }
@@ -1591,6 +1607,7 @@ export class Game {
       if (e) {
         this.track("parries", 1, "parry en la ventana perfecta"); this.track("counters", 1, "riposte después del parry"); this.parryT = 0; this.onSound("parry"); this.float("PARRY PERFECTO · RIPOSTE ×2", "#ffe18b"); this.shake = Math.max(this.shake, .22);
         e.brk = Math.max(0, e.brk - 2); e.stagger = Math.max(e.stagger, 1.25);
+        if(isPariah(this)&&Math.random()<.2)e.stun=Math.max(e.stun??0,.8);
         e.chronicleRiposte = true; this.attackEnemy(e, this.melee, 2 * (this.onRhythm("PARRY") ? RHYTHM.reflect : 1), { noRoll: true, brkBonus: this.has("parry_maestro") ? 4 : 2 });
         e.chronicleRiposte = false; if (this.hasE("espejo")) this.lumbre = Math.min(this.lumbreMax, this.lumbre + 1);
         if (this.has("sangre_frio")) this.slowmo = Math.max(this.slowmo, .6);
@@ -1603,7 +1620,7 @@ export class Game {
       const e = this.nearestFacing(3.6, 1.6) ?? this.enemies.filter((x) => !x.dead && Math.hypot(x.x - this.px, x.y - this.py) < 3).sort((a,b) => Math.hypot(a.x-this.px,a.y-this.py)-Math.hypot(b.x-this.px,b.y-this.py))[0];
       const taken = Math.max(0, Math.round(dmg * PERFECT_BLOCK.taken));
       this.track("parries", 1, "bloqueo perfecto"); if (e) this.track("counters", 1, "reflejo tras bloqueo perfecto"); this.perfectBlockT = 0; this.score.gain("defense"); this.onSound("parry"); this.shake = Math.max(this.shake, .2);
-      if (e) { const back = Math.max(1, Math.round(dmg * PERFECT_BLOCK.reflect * (this.onRhythm("REFLEJO") ? RHYTHM.reflect : 1))); e.chronicleRiposte = true; e.stagger = Math.max(e.stagger, .9); this.damageEnemy(e, back, 3); e.chronicleRiposte = false; this.float(`BLOQUEO PERFECTO · REFLEJA ${back}`, "#ffe18b"); }
+      if (e) { const back = Math.max(1, Math.round(dmg * (isPariah(this)?PARIAH.reflect:PERFECT_BLOCK.reflect) * (isPariah(this)?1:this.onRhythm("REFLEJO") ? RHYTHM.reflect : 1))); e.chronicleRiposte = true; e.stagger = Math.max(e.stagger, .9); this.damageEnemy(e, back, 3); e.chronicleRiposte = false; this.float(`BLOQUEO PERFECTO · REFLEJA ${back}`, "#ffe18b"); }
       else this.float("BLOQUEO PERFECTO", "#ffe18b");
       if (src === "proyectil" || taken <= 0) return;
       this.hp -= taken; this.score.damage(taken); this.floorDamage += taken; this.hurtFlash = .12; if (hostileHit) this.hitGrace = .18; this.announceHurt(taken, src); return;
@@ -1618,7 +1635,8 @@ export class Game {
     dmg = Math.max(1, dmg - red);
     if(hostileHit)this.hitGrace=.18;
     if (this.arena) this.bossFight.damage += dmg;
-    this.onSound("hurt"); this.hp -= dmg; this.score.damage(dmg); this.floorDamage += dmg; if (hostileHit && this.hp > 0) { const dx = damageXp(dmg, this.floorDamageXp); if (dx > 0) { this.floorDamageXp += dx; this.xpFrac = (this.xpFrac ?? 0) + dx; if (this.xpFrac >= 1) { const w = Math.floor(this.xpFrac); this.xpFrac -= w; this.gainXp(w, "danio"); } } } this.hurtFlash = 0.3; this.shake = Math.max(this.shake, 0.15); this.combo = Math.max(0, this.combo - 3); this.announceHurt(dmg, src);
+    if(isPariah(this))dmg=takePariahDamage(this,dmg,src,from);
+    this.onSound("hurt"); this.hp -= dmg; this.score.damage(dmg); this.floorDamage += dmg; if (hostileHit && this.hp > 0) { const dx = damageXp(dmg, this.floorDamageXp); if (dx > 0) { this.floorDamageXp += dx; this.xpFrac = (this.xpFrac ?? 0) + dx; if (this.xpFrac >= 1) { const w = Math.floor(this.xpFrac); this.xpFrac -= w; this.gainXp(w, "danio"); } } } this.hurtFlash = 0.3; this.shake = Math.max(this.shake, 0.15); this.combo = Math.max(0, this.combo - 3); if(isPariah(this)&&this.combo===0)settlePariahDebt(this); this.announceHurt(dmg, src);
     if (hostileHit) {
       const breakImpact = Math.max(1, Math.ceil(dmg * (canGuard ? (this.has("guardia") ? .08 : .16) : .28)));
       this.breakValue = Math.min(this.breakMax, this.breakValue + breakImpact); this.breakDelay = 2.1;
@@ -1627,8 +1645,8 @@ export class Game {
         this.float("TU POSTURA SE ROMPE", "#ff6e83"); this.shake = Math.max(this.shake, .28);
       }
     }
-    if (crit || Math.random() < 0.08) {
-      const part = pick(BODY_PARTS); this.track("wounds", 1, part); this.wounds[part] = 25; this.msg(`Herida en ${part}`); this.float(`HERIDA: ${part}`, "#ff5050");
+    if (crit || Math.random() < 0.08*(isPariah(this)?1.35:1)) {
+      const part = isPariah(this) ? (from?.head ? "CABEZA" : pick(["TORSO","BRAZO_IZQ","BRAZO_DER","PIERNA_IZQ","PIERNA_DER"])) : pick(BODY_PARTS); this.track("wounds", 1, part); this.wounds[part] = isPariah(this) ? Math.min(120,(this.wounds[part]??0)+Math.max(15,dmg*2)*1.2) : 25; this.msg(`Herida en ${part}`); this.float(`HERIDA: ${part}`, "#ff5050");
       if (part === "TORSO") this.bleed = 8;
     }
     // Último acto de la Epifanía: el precio se paga al evitar la caída, no después.
@@ -1641,6 +1659,7 @@ export class Game {
 
   die() {
     if (this.mode === "dead" || this.mode === "won") return;
+    if(isPariah(this) && this.pariah.deferred>0){this.hp-=this.pariah.deferred;this.pariah.deferred=0;}
     this.mode = "dead"; this.anima += this.floor * 10 + this.level * 3;
     this.deathCause = this.lastHurt; if (this.lastHurt) this.msg(`Causa de la caída: ${this.lastHurt}.`);
     this.score.add("death", -PENALTY.death); this.recap = this.score.recap("death", this.floor); this.recapChecks = []; localStorage.setItem("ars_anima_score_bonus", String(this.recap.bonus));
@@ -1884,16 +1903,19 @@ export class Game {
     this.msg(`Fabricas: ${r.name}${n > 1 ? " x2" : ""}`);
   }
   use(id: string) {
-    if ((this.cons[id] ?? 0) <= 0) return; this.cons[id]--; this.onSound(/agua|bebi|vino|tonic|elix|poci/.test(id)?"drink":/venda|band/.test(id)?"bandage":/espejo/.test(id)?"mirror":"eat"); this.track("used", 1, id); if (id === "racion") this.track("food", 1, "una ración"); if (id === "agua") this.track("drinks", 1, "agua"); if (["venda", "racion", "antidoto"].includes(id)) this.track("heals", 1, id); this.score.add("itemUse", -PENALTY.itemUse);
+    if ((this.cons[id] ?? 0) <= 0) return;
+    pariahAction(this,id==="racion" ? "food" : /agua|bebi|vino|tonic|elix|poci/.test(id) ? "drink" : "wrong");
+    const consumption=isPariah(this)?1.5:1; this.cons[id]--; this.onSound(/agua|bebi|vino|tonic|elix|poci/.test(id)?"drink":/venda|band/.test(id)?"bandage":/espejo/.test(id)?"mirror":"eat"); this.track("used", 1, id); if (id === "racion") this.track("food", 1, "una ración"); if (id === "agua") this.track("drinks", 1, "agua"); if (["venda", "racion", "antidoto"].includes(id)) this.track("heals", 1, id); this.score.add("itemUse", -PENALTY.itemUse);
     if (id === "venda") { this.wounds = {}; this.bleed = 0; this.heal(8); }
     if (id === "antidoto") this.poison = 0;
-    if (id === "racion") { this.food = Math.min(100, this.food + 45); this.heal(10); }
-    if (id === "agua") this.thirst = Math.min(100, this.thirst + 50);
+    if (id === "racion") { this.food = Math.min(100, this.food + 45*consumption); this.heal(10*consumption); }
+    if (id === "agua") this.thirst = Math.min(100, this.thirst + 50*consumption);
     if (id === "tonico") this.lumbre = Math.min(this.lumbreMax, this.lumbre + 4);
     if ((id === "racion" || id === "agua") && !this.enemiesNear(10)) { this.restoreLumbre(LUMBRE_REGEN.eat); this.fatigue = Math.max(0, this.fatigue - 25); this.float(`COMIDA EN CALMA · +${LUMBRE_REGEN.eat} LUMBRE`, "#ffcf7a"); }
     if (id === "espejo") { const b = mirrorPick(Math.random()); this.mirrorBuff = { id: b, t: MIRROR.seconds }; this.onSound("pact"); this.float(`ESPEJO: ${MIRROR_BUFFS[b].name} · ${MIRROR_BUFFS[b].desc}`, "#c9e6ff"); this.msg(`El espejo te devuelve otro rostro: ${MIRROR_BUFFS[b].desc}. La vista se oscurece.`); }
   }
   equip(uid: number) {
+    if(isPariah(this)){this.msg("El cuerpo es su único arsenal.");return;}
     const it = this.bag.find((b) => b.uid === uid); if (!it) return;
     if (!canUseWeapon(it, this.level)) { this.msg(`No puedes utilizar ${it.name}: requiere nivel ${weaponLevel(it)}.`); this.onUI(); return; }
     this.bag = this.bag.filter((b) => b.uid !== uid);
@@ -1926,6 +1948,7 @@ export class Game {
   buy(i: number) { const s = this.shopStock[i]; if (!s) return; if (this.gold < s.price) { this.onSound("shopDeny"); this.msg('Fichas insuficientes.'); return; } if (!this.canCarry(s.weight)) { this.onSound("shopDeny"); this.msg('Mochila llena: libera capacidad antes de comprar.'); return; } this.gold -= s.price; this.onSound("shopBuy"); this.score.spend(s.price); s.buy(); this.shopStock.splice(i, 1); }
 
   beginReload() {
+    if(isPariah(this))return;
     if (!canUseWeapon(this.ranged, this.level)) return;
     if(this.denial?.action === "reload") { this.float("RECARGA SELLADA", "#b58cff"); return; }
     if (this.slot !== 1 || !this.ranged.base?.ranged || !this.ranged.magMax || this.reloadT > 0) return;
@@ -1965,18 +1988,19 @@ export class Game {
     this.time += dt; if (Math.floor(this.time / 10) > Math.floor((this.time - dt) / 10)) this.chronicles.syncTime(this.time);
     if (this.mode === "play" && (this.perfT += dt) >= PERF.window) { const d = performanceDelta(this.perfDmg, this.hpMax, this.perfKills), before = this.adapt; this.adapt = clampAdapt(this.adapt + d); if (this.adapt > before + .01) this.float("EL RETO SE ENDURECE", "#ff5a2a"); else if (this.adapt < before - .01) this.float("EL RETO SE SUAVIZA", "#7affc1"); this.perfT = this.perfDmg = this.perfKills = 0; }
     const pressed = (k: keyof Input) => inp[k] && !this.prev[k];
+    updatePariah(this,dt,inp);
     this.parryT = Math.max(0, this.parryT - dt); this.parryCd = Math.max(0, this.parryCd - dt);
     this.hitGrace=Math.max(0,this.hitGrace-dt);
     this.playerStagger = Math.max(0, this.playerStagger - dt); this.breakDelay = Math.max(0, this.breakDelay - dt);
     if (this.breakDelay <= 0 && this.breakValue > 0) this.breakValue = Math.max(0, this.breakValue - dt * 1.8);
     for (const id of Object.keys(this.pactCooldowns)) this.pactCooldowns[id] = Math.max(0, (this.pactCooldowns[id] ?? 0) - dt);
-    if (this.activePact) { this.activePact.t -= dt; if (this.activePact.t <= 0) { const expired = this.activePact.id; this.activePact = null; if (expired === "sangre") { this.bleed = Math.max(this.bleed, 5); this.float("DEUDA DE SANGRE", "#ff5269"); } if (expired === "ceniza") { this.thirst = Math.max(0, this.thirst - 12); this.float("DEUDA DE CENIZA", "#ff9955"); } if (expired === "vacio") { this.darkness = Math.max(this.darkness, .18); this.pactBaneT = 5; } if (expired === "hambre") this.food = Math.max(0, this.food - 10); } }
+    if (this.activePact) { this.activePact.t -= dt; if (this.activePact.t <= 0) { const expired = this.activePact.id; this.activePact = null; if (!isPariah(this) && expired === "sangre") { this.bleed = Math.max(this.bleed, 5); this.float("DEUDA DE SANGRE", "#ff5269"); } if (!isPariah(this) && expired === "ceniza") { this.thirst = Math.max(0, this.thirst - 12); this.float("DEUDA DE CENIZA", "#ff9955"); } if (!isPariah(this) && expired === "vacio") { this.darkness = Math.max(this.darkness, .18); this.pactBaneT = 5; } if (!isPariah(this) && expired === "hambre") this.food = Math.max(0, this.food - 10); } }
     if (this.pactBaneT > 0) { this.pactBaneT = Math.max(0, this.pactBaneT - dt); if (this.pactBaneT === 0 && this.eventName !== "GRITO EN LA OSCURIDAD") this.darkness = 0; }
     if (pressed("pact")) this.activatePact();
     if (pressed("skill")) this.useClassSkill();
     if (this.skillBuffT > 0) this.skillBuffT -= dt; this.skillEvent("time", dt);
     { const was = this.blocking; this.blocking = !!inp.block && this.stam > 0 && this.playerStagger <= 0; if (this.blocking && !was) this.perfectBlockT = PERFECT_BLOCK.window; this.perfectBlockT = Math.max(0, this.perfectBlockT - dt); if (!this.blocking) this.perfectBlockT = 0; }
-    if (pressed("parry") && this.parryCd <= 0 && this.playerStagger <= 0 && this.stam >= 2) { this.stam -= 2; this.parryT = .24; this.parryCd = .58; }
+    if (pressed("parry") && this.parryCd <= 0 && this.playerStagger <= 0 && this.stam >= 2) { this.stam -= 2; this.parryT = .24*(isPariah(this)?PARIAH.parry:1); this.parryCd = .58; }
     if (pressed("reload")) this.beginReload();
     if (this.reloadT > 0) { this.reloadT = Math.max(0, this.reloadT - dt); if (this.reloadT <= 0) this.finishReload(); }
     // mirar
@@ -1988,6 +2012,7 @@ export class Game {
     const grounded = this.pz <= this.floorHeight() + 0.001;
     // movimiento
     this.sneaking = inp.sneak; this.lastDashT += dt;
+    if(isPariah(this)){const leg=Math.max(this.wounds.PIERNA_IZQ??0,this.wounds.PIERNA_DER??0);if(leg>0){this.vx*=Math.max(.7,1-leg/4000);this.vy*=Math.max(.7,1-leg/4000);}}
     { const was = this.aiming; this.aiming = this.slot === 1 && inp.alternate && this.reloadT <= 0 && this.playerStagger <= 0; if (this.aiming && !was) this.onSound("aim", this.ranged?.base?.type); }
     this.aimBlend += ((this.aiming?1:0)-this.aimBlend)*smoothFactor(16,dt);
     { const prevAim = this.aimT, moving = Math.abs(inp.mx) > .35 || Math.abs(inp.my) > .35, still = !moving && Math.hypot(this.vx,this.vy) < .6 && Math.abs(lx)+Math.abs(ly) < .05;
@@ -2007,13 +2032,14 @@ export class Game {
     const vb = this.camera.mode !== "fp" ? this.viewBasis : null;
     const fx = vb ? vb.fx * inp.my + vb.rx * inp.mx : cos * inp.my + -sin * inp.mx, fy = vb ? vb.fy * inp.my + vb.ry * inp.mx : sin * inp.my + cos * inp.mx;
     void wx; void wy;
-    const accel = grounded ? 12 : 5;
+    const accel = (grounded ? 12 : 5)*(isPariah(this)?.4:1);
     const moveEase = smoothFactor(accel, dt), moveLength = Math.max(1, Math.hypot(inp.mx, inp.my));
     this.vx += (fx / moveLength * speed - this.vx) * moveEase;
     this.vy += (fy / moveLength * speed - this.vy) * moveEase;
+    if(isPariah(this) && this.pariah.boostT>0){this.pariah.boostT=Math.max(0,this.pariah.boostT-dt);this.vx=this.pariah.boostX;this.vy=this.pariah.boostY;}
     // dash
     this.dashCd -= dt;
-    if (pressed("dash") && this.dashCd <= 0 && (this.stam >= STAMINA.dash || this.hasP("vacio") || this.activePact?.id === "vacio" || this.cls.id === "acrobata")) { this.lastDashT = 0; this.score.mech("dash", this.time);
+    if (!isPariah(this) && pressed("dash") && this.dashCd <= 0 && (this.stam >= STAMINA.dash || this.hasP("vacio") || this.activePact?.id === "vacio" || this.cls.id === "acrobata")) { this.lastDashT = 0; this.score.mech("dash", this.time);
       const dx = (inp.mx || inp.my) ? fx : cos, dy = (inp.mx || inp.my) ? fy : sin, l = Math.hypot(dx, dy) || 1;
       this.onSound("dash"); this.motionFx("dash", 6); const dashB = this.onRhythm("IMPULSO") ? RHYTHM.dash : 1; this.vx = dx / l * DASH.speed * dashB; this.vy = dy / l * DASH.speed * dashB; this.dashT = this.activePact?.id === "vacio" ? .28 : DASH.time; this.dashCd = 0.35;
       if (!(this.hasP("vacio") || this.activePact?.id === "vacio" || this.cls.id === "acrobata")) this.stam -= STAMINA.dash;
@@ -2057,7 +2083,7 @@ export class Game {
     if (grounded) { this.jumps = 0; }
     if (pressed("jump")) { this.score.mech("salto", this.time); }
     if (pressed("jump")) {
-      if (grounded || this.slideT > 0) { this.motionFx('jump'); this.onSound("jump"); this.questEvent("jump"); const tired = this.stam < STAMINA.jump; this.vz = tired ? 4.6 : JUMP.ground; this.stam = Math.max(0, this.stam - STAMINA.jump); if (tired) this.float("SIN AGUANTE", "#9cf"); this.slideT = 0; }
+      if (grounded || this.slideT > 0) { this.motionFx('jump'); this.onSound("jump"); this.questEvent("jump"); const tired = this.stam < STAMINA.jump; this.vz = (tired ? 4.6 : JUMP.ground)*(isPariah(this)?PARIAH.jump*(1-Math.min(.4,Math.max(this.wounds.PIERNA_IZQ??0,this.wounds.PIERNA_DER??0)/250)):1); this.stam = Math.max(0, this.stam - STAMINA.jump); if (tired) this.float("SIN AGUANTE", "#9cf"); this.slideT = 0; }
       else if (this.onWall && this.stam >= STAMINA.wallJump) { this.stam -= STAMINA.wallJump; this.onSound("jump"); this.wallChips(this.px - this.wallNx * .3, this.py - this.wallNy * .3, this.pz + .4, Math.atan2(this.wallNy, this.wallNx), 12, true); this.questEvent("jump"); this.vz = 6.8; this.vx = this.wallNx * 7 + cos * 3; this.vy = this.wallNy * 7 + sin * 3; this.float("SALTO EN PARED", "#7ad8ff"); if (this.hasE("rebote")) this.dashCd = 0; this.jumps = Math.max(0, this.jumps - 1); }
       else if (this.jumps < maxAir && this.stam >= STAMINA.airJump) { this.stam -= STAMINA.airJump; this.onSound("jump"); this.motionFx("airjump", 5); this.questEvent("jump"); this.vz = JUMP.air; this.jumps++; this.burst(this.px + cos * 0.3, this.py + sin * 0.3, this.pz, "#ff7ad9", 6); }
     }
@@ -2089,8 +2115,8 @@ export class Game {
     this.sinceHit += dt; if (this.swapT > 0) { this.swapT -= dt; if (this.swapT <= 0) this.swapStacks = 0; }
     if (pressed("swap")) { this.slot = 1 - this.slot; this.onSwap(); }
     const w = this.slot === 0 ? this.melee : this.ranged;
-    const usable = canUseWeapon(w, this.level);
-    if (!usable) { this.chargeT = 0; this.aimT = 0; if (pressed("attack") || pressed("alternate")) this.msg(`Arma sellada: requiere nivel ${weaponLevel(w)}.`); }
+    const usable = !isPariah(this) && canUseWeapon(w, this.level);
+    if (!usable && !isPariah(this)) { this.chargeT = 0; this.aimT = 0; if (pressed("attack") || pressed("alternate")) this.msg(`Arma sellada: requiere nivel ${weaponLevel(w)}.`); }
     const rateMult = (this.hasE("frenesi") ? 1 - Math.min(0.5, Math.floor(this.combo / 10) * 0.2) : 1) * this.frenzyFx().rate * this.buff().rate;
     if (pressed("swap")) { this.chargeT=0; this.aimT=0; }
     if (usable && !w.base.ranged) {
@@ -2146,7 +2172,7 @@ export class Game {
       else if(w.base.type==="FOCO" && this.lumbre<1){if(pressed("attack"))this.float("SIN LUMBRE","#b5f");}
       else {
         const precision=aimedReady(this.aiming,this.aimT), mult=(precision?1.2:1)*(this.onRhythm("MINI CRÍTICO")?RHYTHM.shotCrit:1);
-        this.track("shots", 1, w.name); this.onSound(precision ? "shotCharged" : "shot", w.base.type);this.score.mech("disparo", this.time);this.attackCd=w.base.rate*rateMult*(precision?1.3:1);this.swingMax=.12;this.swingT=.12;this.shake=Math.max(this.shake,.06);
+        pariahAction(this,"wrong"); this.track("shots", 1, w.name); this.onSound(precision ? "shotCharged" : "shot", w.base.type);this.score.mech("disparo", this.time);this.attackCd=w.base.rate*rateMult*(precision?1.3:1);this.swingMax=.12;this.swingT=.12;this.shake=Math.max(this.shake,.06);
         if(w.base.ammo)w.mag=Math.max(0,(w.mag??0)-1);else this.lumbre-=.5;
         this.weaponNoise(w);const dr=this.doorAhead(Math.min(8,w.base.range));if(dr)this.breachDoor(dr.x,dr.y);
         const prof=rangedProfile(w.base.type,w.base.pellets??1);
@@ -2160,19 +2186,19 @@ export class Game {
     }
     // nova
     if (pressed("nova") && this.has("nova") && this.lumbre >= 3) { this.lumbre -= 3; this.explode(this.px, this.py, 3.2, 22 + this.mod("INT") * 4, true); this.burst(this.px, this.py, 0.5, "#b45bff", 40); }
-    if (pressed("bomb") && this.bombs > 0) { this.bombs--; this.projs.push({ x: this.px, y: this.py, z: 0.7 + this.pz, dx: cos * 9, dy: sin * 9, life: 0.9, dmg: 30, friendly: true, color: "#ffb14a", bomb: true }); }
+    if (pressed("bomb") && this.bombs > 0) { pariahAction(this,"wrong"); this.bombs--; this.projs.push({ x: this.px, y: this.py, z: 0.7 + this.pz, dx: cos * 9, dy: sin * 9, life: 0.9, dmg: 30, friendly: true, color: "#ffb14a", bomb: true }); }
     // interacciones con enemigos tambaleantes: remate / escudo / patada
     const stag = this.enemies.find((e) => !e.dead && e.stagger > 0 && Math.hypot(e.x - this.px, e.y - this.py) < 2.2);
     if (pressed("finisher") && stag) this.gloryKill(stag);
     if (pressed("grab") && stag && !this.shieldEnemy && stag.kind !== "librero") { this.shieldEnemy = stag; stag.grabbed = true; this.shieldT = this.hasE("escudo") ? 8 : 4; this.float("¡ESCUDO HUMANO!", "#ff9"); }
     else if (pressed("grab") && this.shieldEnemy) this.throwShield();
-    if (pressed("kick")) {
+    if (pressed("kick") && !isPariah(this)) {
       const dr = this.doorAhead(1.6); if (dr) this.breachDoor(dr.x, dr.y);
       const ex = this.exposedNear();
       const e = ex ? null : this.nearestFacing(1.8, 0.9);
       if (ex) this.execute(ex, "kick");
       const e2 = e ?? (ex ? null : this.nearestFacing(2.1, 1.0));
-      if (e2) { const kb = this.onRhythm("PATADA") , a = this.ang, push = (e2.stagger > 0 ? KICK.pushStaggered : KICK.push) * (kb ? RHYTHM.kickPush : 1); this.damageEnemy(e2, Math.round(kickDamage(this.mod("FUE")) * (kb ? RHYTHM.kickDmg : 1)), KICK.brk); this.launch(e2, a, push); e2.vz = 3; this.knockDown(e2, "PATADA"); this.meleeFx(e2.x, e2.y, e2.z + .35, "punch", a, 12); this.shake = Math.max(this.shake, .15); this.onSound("swing"); }
+      if (e2) { const kb = this.onRhythm("PATADA") , a = this.ang, push = (e2.stagger > 0 ? KICK.pushStaggered : KICK.push) * (kb ? RHYTHM.kickPush : 1); this.damageEnemy(e2, Math.round(kickDamage(this.mod("FUE")) * (kb ? RHYTHM.kickDmg : 1)), KICK.brk, {melee:true}); this.launch(e2, a, push); e2.vz = 3; this.knockDown(e2, "PATADA"); this.meleeFx(e2.x, e2.y, e2.z + .35, "punch", a, 12); this.shake = Math.max(this.shake, .15); this.onSound("swing"); }
       else if (!ex && !dr) this.onSound("swing");
     }
     if (this.shieldEnemy) { this.shieldT -= dt; const e = this.shieldEnemy; e.x = this.px + cos * 0.8; e.y = this.py + sin * 0.8; e.z = this.pz; if (this.shieldT <= 0) { e.grabbed = false; this.shieldEnemy = null; this.float("EL ESCUDO CAE", "#ff9"); this.killEnemy(e); } }
@@ -2184,7 +2210,7 @@ export class Game {
     }
     this.guideTick(dt);
     // combo decay
-    this.comboT -= dt; if (this.comboT <= 0) { if (this.combo >= 5) this.score.add("comboBreak", -PENALTY.comboBreak); this.combo = 0; }
+    this.comboT -= dt; if(isPariah(this) && this.comboT<=0)settlePariahDebt(this); if (this.comboT <= 0) { if (this.combo >= 5) this.score.add("comboBreak", -PENALTY.comboBreak); this.combo = 0; }
     if (this.streakT > 0) { this.streakT -= dt; if (this.streakT <= 0) { if (this.killStreak >= 3) this.score.add("comboBreak", -PENALTY.comboBreak); this.killStreak = 0; } }
     if(this.burstQueue && !canUseWeapon(this.burstQueue.w, this.level)) this.burstQueue = null;
     if(this.burstQueue){const b=this.burstQueue;b.t-=dt;if(b.t<=0){const ok=!b.w.base?.ammo||(b.w.mag??0)>0;if(ok&&this.reloadT<=0){if(b.w.base?.ammo)b.w.mag=Math.max(0,(b.w.mag??0)-1);this.onSound("shot");this.fireVolley(b.w,b.prof,b.mult,b.precision);this.muzzle=.05;this.shake=Math.max(this.shake,.05);}b.left--;b.t=b.prof.burstGap;if(b.left<=0||!ok)this.burstQueue=null;}}
@@ -2229,7 +2255,7 @@ export class Game {
         const far = [...rooms.slice(0, -1)].sort((a, b) => Math.hypot(mid(b)[0]-vx, mid(b)[1]-vy) - Math.hypot(mid(a)[0]-vx, mid(a)[1]-vy))[0] ?? rooms[0];
         const spot = { x: far.x + rnd(1, far.w - 1), y: far.y + rnd(1, far.h - 1) };
         if (made === 0) { this.seals[door] = { kind: "key", value: 1, group: [door] }; this.pickups.push({ ...spot, kind: "key", bob: 0 }); }
-        else { const code = String(ri(100, 999)); this.seals[door] = { kind: "code", value: 0, code, group: [door] }; this.pickups.push({ ...spot, kind: "note", text: `Nota arrancada: «La cámara del tesoro se abre con ${code}».`, code, bob: 0 }); }
+        else { const code = String(ri(100, 999)); this.seals[door] = { kind: "code", value: 0, code, group: [door] }; this.pickups.push({ ...spot, kind: "note", text: `Nota arrancada: «La cámara del tesoro se abre con ${code}».${this.floor===3 ? "\n\nEn el reverso, casi borrado: «Madera quieta. Migas. Un cuenco vacío. La mano sin hierro. El farol recuerda.»" : ""}`, code, bob: 0 }); }
         this.vaultDoors.add(door);
         this.pickups.push({ x: vx, y: vy, kind: "chest", quality: Math.min(4, Math.floor(this.floor / 2) + 3), vault: true, bob: 0 });
         this.zones.push({ x: zx, y: zy, w: S, h: S, name: made === 0 ? "Cámara del tesoro · llave" : "Cámara del tesoro · código" });
@@ -2321,6 +2347,7 @@ export class Game {
       return;
     }
     for (const p of this.focusList()) {
+      if(!this.isBench(p) && p.kind!=="shop")pariahAction(this,"wrong");
       if (p.deco === "powder") { this.stealKeg(p); return; }
       if (p.kind === "cipherlock") { const code = p.code ?? ""; const alts = [code, String((Number(code)+137)%900+100), String((Number(code)+281)%900+100)].sort(() => Math.random() - .5); this.choice = { title: "RELICARIO SELLADO · introduce la combinación", options: alts.map(answer => ({ name: answer, desc: "Girar los tres diales", apply: () => { if (answer === code) { p.used = true; this.exp.unlocked = true; this.exp.noteRead = true; this.track("mechanisms", 1, "combinación correcta del relicario"); this.onSound("portal"); this.msg("El relicario se abre."); this.spawnMapFragment(p.x, p.y + .6); } else { this.alertNear(p.x, p.y, 10); this.terror(2); this.msg("Combinación incorrecta: el relicario muerde."); this.hurtPlayer(3, "mecanismo"); } } })) }; this.mode = "choice"; this.onUI(); return; }
       if (p.kind === "mapfrag") { p.used = true; this.onSound("map"); this.track("maps", 1, "recoger fragmento de mapa"); this.exp.hasMap = true; this.exp.unlocked = true; this.exp.noteRead = true; const b = this.bossRoom; if (b) { const a = rnd(0, Math.PI * 2), off = rnd(1, 3); this.lairHint = { x: b.x + b.w / 2 + Math.cos(a) * off, y: b.y + b.h / 2 + Math.sin(a) * off, r: 5 }; } this.journal.push({ name: "Fragmento de mapa", text: "Un trozo de plano marca, de forma aproximada, la guarida del guardián.", icon: "map" }); this.onSound("pickup"); this.float("GUARIDA MARCADA EN EL MAPA", "#ffd34a"); this.msg("El fragmento revela la zona aproximada de la guarida (círculo dorado en el minimapa)."); return; }
@@ -2334,8 +2361,8 @@ export class Game {
         else { const f = this.forceRoll(12); this.lockXp(f.ok ? 2 : 1); if (f.ok) { p.locked = false; this.legacy.picks++; this.track("locks", 1, "cerradura de cofre forzada"); this.msg(`Fuerzas la cerradura (${f.total} vs CD 12).`); } else { this.msg(`La ganzúa resbala (${f.total} vs 12): salta una aguja y hace ruido.`); this.hurtPlayer(5, "cerradura"); if (Math.random() < 0.4) this.poison = Math.max(this.poison, 3); this.alertNear(p.x, p.y, 9); return; } }
       }
       if (p.kind === "chest") { this.onSound("chest", p.vault ? "vault" : "chest"); p.used = true; this.track("chests", 1, p.vault ? "cofre de cámara" : "cofre"); this.questEvent("chest"); this.score.gain("chest"); if (p.vault) this.score.gain("secretRoom"); const n = ri(1, 3); for (let i = 0; i < n; i++) this.pickups.push({ x: p.x + rnd(-0.4, 0.4), y: p.y + rnd(-0.4, 0.4), kind: i===0?"item":pick(["item", "gold", "mat", "ammo"] as const), item: this.makeWeapon(undefined,p.quality), mat: pick(Object.keys(MATERIALS)), n: ri(5, 25), bob: 0 }); this.msg("Abres el cofre."); if (p.vault) { this.pickups.push({ x: p.x, y: p.y + .3, kind: "item", item: Math.random() < .5 ? this.makeArmor() : this.makeWeapon(undefined, 4), bob: 0 }); this.float("¡TESORO DE CÁMARA!", "#ffd34a"); } if (!p.vault && Math.random() < 0.25) { this.pickups.push({ x: p.x + .5, y: p.y, kind: 'item', item: { uid: UID++, kind: 'consumable', id: 'espejo', name: 'espejo', rarity: 1 }, bob: 0 }); this.msg("Dentro hay un espejo velado."); this.float("+ ESPEJO VELADO", "#c9e6ff"); } if (!p.vault && Math.random() < 0.15) { this.msg("¡Era un mímico!"); this.spawn("amalgama", p.x, p.y, "VELOZ"); } return; }
-      if (p.kind === "shop") { this.onSound("merchant"); this.vendorDialogue(); return; }
-      if (this.isBench(p)) { this.sitting = !this.sitting; this.onSound("sit"); if (this.sitting) this.track("rests", 1, "sentarse en una banca"); this.vx = this.vy = 0; this.float(this.sitting ? "TE SIENTAS · la lumbre se aviva" : "TE LEVANTAS", "#ffcf7a"); return; }
+      if (p.kind === "shop") { pariahAction(this,"merchant"); this.onSound("merchant"); this.vendorDialogue(); return; }
+      if (this.isBench(p)) { this.sitting = !this.sitting; pariahAction(this,this.sitting?"bench":"wrong"); this.onSound("sit"); if (this.sitting) this.track("rests", 1, "sentarse en una banca"); this.vx = this.vy = 0; this.float(this.sitting ? "TE SIENTAS · la lumbre se aviva" : "TE LEVANTAS", "#ffcf7a"); return; }
       if (p.kind === "trap" && p.armed) {
         const r = this.roll20() + this.mod("PER") + (this.cls.id === "cazador" ? 4 : 0);
         const r2 = r + this.legacy.lockLvl; this.lockXp(r2 >= 14 ? 2 : 1); if (this.has("trampero") || r2 >= 14) { p.armed = false; p.used = true; this.track("mechanisms", 1, "desarmar trampa sin activarla"); this.pickups.push({ x: p.x, y: p.y, kind: 'mat', mat: 'chatarra', n: 2, bob: 0 }, { x: p.x + .4, y: p.y, kind: 'mat', mat: 'polvora', n: 1, bob: 0 }); this.msg(`Desarmas la trampa (${r2} vs CD 14). +chatarra +pólvora`); }
@@ -2395,7 +2422,7 @@ export class Game {
       // estados alterados enemigos
       if (e.burn > 0) { e.burn -= dt; e.hp -= 3 * dt; if (Math.random() < 0.3) this.burst(e.x, e.y, 0.6, "#ff7a2a", 1); }
       if (e.poison > 0) { e.poison -= dt; e.hp -= 2 * dt; }
-      if (e.bleed > 0) { e.bleed -= dt; e.hp -= 2.5 * dt; }
+      if (e.bleed > 0) { e.bleed -= dt; e.hp -= (e.pariahBleed ? PARIAH.bleedShare*e.hpMax : 2.5) * dt; if(e.pariahBleed)e.pariahLastMelee=false; }
       if (e.hp <= 0) { this.killEnemy(e); continue; }
       if ((e.exposed ?? 0) > 0) { e.exposed = Math.max(0, (e.exposed ?? 0) - dt); if (e.exposed === 0 && !e.dead) { this.score.add("missedExecution", -PENALTY.missedExecution); this.float("EJECUCIÓN PERDIDA", "#ff7a7a"); } }
       if(this.updateAmbush(e,dt))continue;
@@ -2512,7 +2539,7 @@ export class Game {
             else if (nat + 3 - playerHitbox(this.lowProfile).rollPenalty >= this.def || nat === 20) {
               { if (pat === "leech") { const gain = t.dmg * (this.poison > 0 ? SQUAD.leechPoison : 1); e.hp = Math.min(e.hpMax, e.hp + gain); const ally = this.enemies.find((o) => o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 5); if (ally) ally.hp = Math.min(ally.hpMax, ally.hp + gain); this.float(this.poison > 0 ? "LA SANGUIJUELA SE ATIBORRA DE VENENO" : "TE DRENA LA SANGRE", "#c4121e"); }
               if (this.dashT > 0) this.openUp(e);
-              const back = pat === "flanker" && backstab(this.ang, e.x, e.y, this.px, this.py); if (back) this.float("¡POR LA ESPALDA!", "#f44"); this.hurtPlayer(t.dmg * (nat === 20 ? 2 : 1) * (back ? SQUAD.flankBonus : 1) * this.enemyDmg(e), t.name, nat === 20); }
+              const back = pat === "flanker" && backstab(this.ang, e.x, e.y, this.px, this.py); if (back) this.float("¡POR LA ESPALDA!", "#f44"); this.hurtPlayer(t.dmg * (nat === 20 ? 2 : 1) * (back ? SQUAD.flankBonus : 1) * this.enemyDmg(e), t.name, nat === 20,{x:e.x,y:e.y,head:false}); }
               if (nat === 20) this.float("CRÍTICO ENEMIGO", "#f33");
               if (e.traits?.includes("garra")) this.bleed = Math.max(this.bleed, 3); if (e.elite === "ÍGNEO") this.burn = 4; if (e.elite === "VENENOSO") this.poison = 8; if (e.elite === "VAMPÍRICO") e.hp = Math.min(e.hpMax, e.hp + t.dmg);
             } else this.openUp(e);
@@ -2642,6 +2669,7 @@ export class Game {
   ownItem(uid: number) { return [this.melee, this.ranged, this.armor, ...this.bag].find(it => it?.uid === uid) ?? null; }
   /** Herrería: reparar, subir nivel o añadir efecto, pagando materiales o oro (mercader). */
   smith(uid: number, action: "repair" | "upgrade" | "enchant", pay: "mats" | "gold", affix?: AffixId) {
+    if(isPariah(this) && (uid===this.melee.uid || uid===this.ranged.uid))return false;
     const it = this.ownItem(uid); if (!it || it.kind !== "weapon") return false;
     ensureWear(it);
     const cost = action === "repair" ? repairCost(it) : action === "upgrade" ? upgradeCost(it) : enchantCost(it);
@@ -2783,7 +2811,7 @@ export class Game {
       const floorHit = !p.bomb && !p.cloud && p.z < this.floorHeight(p.x, p.y) + .02;
       const ceilingHit = !p.bomb && !p.cloud && p.z > ROLES.ceiling;
       if (moved.hit || floorHit || ceilingHit || this.solid(p.x, p.y,p.z,.02) || (p.bomb && p.z <= (p.lob ? this.floorHeight(p.x, p.y) : 0))) {
-        if (p.bomb) this.explode(p.x - p.dx * dt, p.y - p.dy * dt, p.friendly ? 2.8 : ROLES.lobRadius, p.dmg, p.friendly);
+        if (p.bomb) this.explode(p.x - p.dx * dt, p.y - p.dy * dt, p.pariahKeg?POWDER_KEG.radius*1.5:p.friendly ? 2.8 : ROLES.lobRadius, p.pariahKeg?kegDamage(this.floor)*1.5:p.dmg, p.friendly);
         else if ((p.bounces ?? 0) > 0) {
           if ((floorHit || ceilingHit) && !moved.hit) { p.dz = (ceilingHit ? -1 : 1) * Math.abs(p.dz ?? 0) * RICOCHET.restitution; p.z = ceilingHit ? ROLES.ceiling - .02 : this.floorHeight(p.x, p.y) + .04; }
           else { const hx = this.solid(x0 + p.dx * dt, y0, p.z, .02), hy = this.solid(x0, y0 + p.dy * dt, p.z, .02); if (hx || !hy) p.dx *= -RICOCHET.restitution; if (hy || !hx) p.dy *= -RICOCHET.restitution; p.x = x0; p.y = y0; }
@@ -2796,7 +2824,7 @@ export class Game {
       const segDist = (ex: number, ey: number) => { const t = Math.max(0, Math.min(1, ((ex - x0) * sx + (ey - y0) * sy) / l2)); return Math.hypot(x0 + sx * t - ex, y0 + sy * t - ey); };
       if (p.friendly) {
         for (const e of [...this.enemies].sort((a,b) => Math.hypot(a.x-x0,a.y-y0)-Math.hypot(b.x-x0,b.y-y0))) if (!e.dead && !e.grabbed && segmentContact(x0,y0,z0,p.x,p.y,p.z,e.x,e.y,e.z+.5,this.actorRadius(e)+.2+(p.size ?? 0)*.4,.75) !== null) {
-          if (p.bomb) { this.explode(p.x, p.y, 2.8, p.dmg, true); p.life = 0; break; }
+          if (p.bomb) { this.explode(p.x, p.y, p.pariahKeg?POWDER_KEG.radius*1.5:2.8, p.pariahKeg?kegDamage(this.floor)*1.5:p.dmg, true); p.life = 0; break; }
           if(p.hitIds?.has(e.id))continue; p.hitIds?.add(e.id);
           const fall = p.falloff ? falloffMult(Math.hypot(p.x - (p.ox ?? p.x), p.y - (p.oy ?? p.y)), p.range ?? 8) : 1;
           if (p.weapon) this.attackEnemy(e, p.weapon, (p.attackMult ?? 1) * fall, {precision:p.precision});
@@ -2809,7 +2837,16 @@ export class Game {
         const victim = [...this.enemies].filter(e => !e.dead && !e.grabbed && e.id !== p.ownerId && !p.hitIds.has(e.id) && segmentContact(x0,y0,z0,p.x,p.y,p.z,e.x,e.y,e.z+.5,this.actorRadius(e)+.15,.7) !== null).sort((a,b) => Math.hypot(a.x-x0,a.y-y0)-Math.hypot(b.x-x0,b.y-y0))[0];
         if (victim && segDist(this.px,this.py) > BODY_RADIUS) { p.hitIds.add(victim.id); if (p.bomb) { this.explode(p.x,p.y,ROLES.lobRadius,p.dmg,false); p.life=0; } else { this.damageEnemy(victim,p.dmg,3); if (p.bounces > 0) { p.bounces--; this.onSound("ricochet"); p.dx *= -RICOCHET.restitution; p.dy *= -RICOCHET.restitution; p.dmg *= RICOCHET.damageKeep; p.x=x0; p.y=y0; p.z=z0; } else p.life=0; } continue; }
         if (this.shieldEnemy && segDist(this.shieldEnemy.x, this.shieldEnemy.y) < 0.5) { this.shieldEnemy.hp -= p.dmg; p.life = 0; continue; }
-        if (sweptPlayerContact({x:x0,y:y0,z:z0},p,{x:this.px,y:this.py,z:this.pz},this.lowProfile) !== null) { if (p.bomb) this.explode(p.x, p.y, ROLES.lobRadius, p.dmg, false); else this.hurtPlayer(p.dmg, p.cloud ? "nube de proyectiles" : "proyectil", false, { x: p.x - p.dx, y: p.y - p.dy }); if (p.color === "#5f5") this.poison = 6; p.life = 0; }
+        const playerContact=sweptPlayerContact({x:x0,y:y0,z:z0},p,{x:this.px,y:this.py,z:this.pz},this.lowProfile);
+        if (playerContact !== null) {
+          if(isPariah(this) && this.parryT>0 && this.playerStagger<=0 && !p.bomb && p.color!=="#5f5"){
+            const owner=this.enemies.find(e=>e.id===p.ownerId),tx=owner?.x??x0-p.dx,ty=owner?.y??y0-p.dy,dx=tx-this.px,dy=ty-this.py,len=Math.hypot(dx,dy)||1,sp=Math.hypot(p.dx,p.dy);
+            p.friendly=true;p.hitIds.clear();p.dx=dx/len*sp;p.dy=dy/len*sp;p.dz=((owner?.z??this.pz)+.6-p.z)/Math.max(.1,len/sp);p.x=this.px+dx/len*.5;p.y=this.py+dy/len*.5;p.life=Math.max(p.life,1.5);this.parryT=0;this.onSound("parry");this.track("parries",1,"proyectil devuelto");if(owner&&Math.random()<.2)owner.stun=Math.max(owner.stun??0,.8);continue;
+          }
+          const contactZ=z0+(p.z-z0)*playerContact;
+          if (p.bomb) this.explode(p.x,p.y,ROLES.lobRadius,p.dmg,false); else this.hurtPlayer(p.dmg,p.cloud?"nube de proyectiles":"proyectil",false,{x:x0,y:y0,head:!this.lowProfile && contactZ>=this.pz+BODY_HEIGHT*.75});
+          if(p.color==="#5f5")this.poison=6;p.life=0;
+        }
       }
     }
     this.projs = this.projs.filter((p) => p.life > 0);
@@ -2904,12 +2941,12 @@ export class Game {
 
   updateSurvival(dt: number) {
     for (const k in this.doorAnim) { const i = +k; this.doorAnim[i] += dt * (this.doorSpd[i] ?? 0.55); if (this.doorAnim[i] >= 1) { this.map[i] = 0; delete this.doorAnim[i]; delete this.doorSpd[i]; } }
-    const classResist = this.cls.id === "peregrino" ? .72 : 1;
-    const hungerRate = (this.has("recolector") ? 0.6 : 1) * (this.hasP("hambre") ? 2 : 1) * (this.weather === 5 ? 1.4 : 1) * classResist;
+    const classResist = isPariah(this)?.5:this.cls.id === "peregrino" ? .72 : 1;
+    const hungerRate = (this.has("recolector") ? 0.6 : 1) * (this.hasP("hambre") && !isPariah(this) ? 2 : 1) * (this.weather === 5 ? 1.4 : 1) * classResist;
     const tTarget = [55, 72, 45, 32, 40, 86, 28][this.weather] ?? 50;
     this.temp += (tTarget - this.temp) * Math.min(1, dt * 0.08);
     if (this.contract && !this.contract.done) { this.contract.t -= dt; if (this.contract.kills >= this.contract.goal) { this.contract.done = true; this.track("objectives", 1, "misión cumplida"); this.score.gain("mission"); this.msg(`CONTRATO CUMPLIDO: ${this.contract.name}`); this.gold += 60 * this.floor; this.gainXp(120 * this.floor); this.onSound("pickup"); } else if (this.contract.t <= 0) { this.msg("Contrato expirado."); this.track("objectiveFails", 1, "objetivo expirado"); this.score.add("missionFail", -PENALTY.missionFail); this.contract = null; } }
-    const thirstRate = (this.alterationAt()?.id==="ash"?1.5:1)*(this.temp > 75 ? 1.5 : 1) * (this.hasP("ceniza") ? 2 : 1) * (this.weather === 5 || this.weather === 1 ? 1.5 : 1) * classResist;
+    const thirstRate = (this.alterationAt()?.id==="ash"?1.5:1)*(this.temp > 75 ? 1.5 : 1) * (this.hasP("ceniza") && !isPariah(this) ? 2 : 1) * (this.weather === 5 || this.weather === 1 ? 1.5 : 1) * classResist;
     this.food = Math.max(0, this.food - dt * NEEDS.foodPerSec * hungerRate);
     this.thirst = Math.max(0, this.thirst - dt * NEEDS.thirstPerSec * thirstRate);
     // sin ser molesto: con comida/sed altas regeneras, a 0 pierdes poco a poco pero nunca mata
@@ -2934,7 +2971,7 @@ export class Game {
     if (this.burn > 0) { this.burn -= dt; if(!this.isSafe()){ this.hp -= dt * 3; this.dotHurt("fuego", dt); } if (this.hp <= 0) this.die(); }
     if (this.poison > 0) { this.poison -= dt; if(!this.isSafe()){ this.hp = Math.max(1, this.hp - dt * 1.5); this.dotHurt("veneno", dt); } }
     if (this.bleed > 0) { this.bleed -= dt; if(!this.isSafe()){ this.hp = Math.max(1, this.hp - dt * 1); this.dotHurt("sangrado", dt); } }
-    for (const k of Object.keys(this.wounds)) { this.wounds[k] -= dt; if (this.wounds[k] <= 0) delete this.wounds[k]; }
+    for (const k of Object.keys(this.wounds)) { if(isPariah(this)&&this.wounds[k]>=90)continue; this.wounds[k] -= dt; if (this.wounds[k] <= 0) delete this.wounds[k]; }
     // Lumbre no se regenera por tiempo ni por una poción común: memoria, emoción, oasis y reliquias la alimentan.
   }
 
@@ -2957,7 +2994,7 @@ export class Game {
   /** Fotograma del sprite del jugador según acción, dirección (cuerpo vs cámara) y mira. */
   /** Velocidad de marcha según entrada y estado (también la usa la predicción multijugador). */
   moveSpeed(inp: Pick<Input, "sprint" | "sneak">) {
-    return this.skillMul("speed") * 3.6 * (inp.sprint && this.stam > 0 ? SPRINT_MULT : 1) * (inp.sneak ? .48 : 1) * (this.crouching ? .45 : 1) * (this.blocking ? .6 : 1) * (this.playerStagger > 0 ? .55 : 1) * (this.wounds.PIERNA ? 0.8 : 1) * (this.hasE("pies") ? 1.2 : 1) * this.frenzyFx().move * this.needFx().move * this.buff().move * classMods(this.cls.id, this.level).speed * this.subclassFx().speed;
+    return (isPariah(this)?PARIAH.move*(.875+Math.min(.125,this.pariah.moving*.025))*pariahFx(this).move:1) * this.skillMul("speed") * 3.6 * (inp.sprint && this.stam > 0 ? SPRINT_MULT : 1) * (inp.sneak ? .48 : 1) * (this.crouching ? .45 : 1) * (this.blocking ? .6 : 1) * (this.playerStagger > 0 ? .55 : 1) * (this.wounds.PIERNA ? 0.8 : 1)*(isPariah(this)?1-Math.min(.4,Math.max(this.wounds.PIERNA_IZQ??0,this.wounds.PIERNA_DER??0)/250):1) * (this.hasE("pies") ? 1.2 : 1) * this.frenzyFx().move * this.needFx().move * this.buff().move * classMods(this.cls.id, this.level).speed * this.subclassFx().speed;
   }
   playerFrame(camAng: number) {
     if (!playerAtlas()) return null;
@@ -3045,10 +3082,10 @@ export class Game {
     const screenY = (z: number, depth: number) => projectHeight(z, eye, depth, H, this.pitch) + horizon - H / 2;
     const eye = 0.5 + this.pz - (this.slideT > 0 ? 0.25 : 0) - (this.crouching ? 0.22 : 0) + Math.sin(this.time * 9) * 0.015 * Math.min(1, Math.hypot(this.vx, this.vy) / 3);
     const atmosphere=this.sceneryAt();
-    const fogDist = this.weather === 4 ? 7 : this.weather === 5 ? 6 : this.weather === 6 || this.darkness ? 6 : this.hasP("vacio") ? 9 : 14;
+    const fogDist = (this.weather === 4 ? 7 : this.weather === 5 ? 6 : this.weather === 6 || this.darkness ? 6 : this.hasP("vacio") ? 9 : 14)*(isPariah(this)?.75:1);
     const altered=this.alterationAt();
     const fogC = altered?.fog ?? (this.weather === 5 ? [150, 90, 40] : this.weather === 2 ? [40, 90, 30] : this.weather === 4 ? [70, 70, 90] : this.region.fog);
-    const dirX = Math.cos(this.ang), dirY = Math.sin(this.ang), plX = -dirY * 0.8, plY = dirX * 0.8;
+    const dirX = Math.cos(this.ang), dirY = Math.sin(this.ang), plX = -dirY * 0.8*(isPariah(this)?.7:1), plY = dirX * 0.8*(isPariah(this)?.7:1);
     const tex = this.regionTextures[this.region.id] ?? this.tex, tex2 = this.tex2;
     const tileThemes = Array.from(this.scenicRooms, room => sceneryTheme(this.region.id,room,this.floor));
     const tilePulse = Float64Array.from(this.scenicRooms, (_,tile) => .92+.08*Math.sin(this.time*3+tile*.13));
@@ -3357,7 +3394,7 @@ export class Game {
         }
       } });
     }
-    for (const ph of this.phantoms) { const p = proj(ph.x, ph.y); if (p.depth < .15) continue; list.push({ x: ph.x, y: ph.y, z: 0, dist: p.depth, draw: () => { if (Math.sin(this.time * 23 + ph.t * 7) < -.4) return; const t = ENEMY_TYPES[ph.kind]; drawImg(this.frame(ph.kind, "idle", this.time * 9 % 12), p.sx + Math.sin(this.time * 31) * 1.5, p.depth, this.floorHeight(ph.x, ph.y), t?.scale ?? 1, "#2a0a1e"); } }); }
+    for (const ph of this.phantoms) { const p = proj(ph.x, ph.y); if (p.depth < .15) continue; list.push({ x: ph.x, y: ph.y, z: 0, dist: p.depth, draw: () => { if (!ph.pariah && Math.sin(this.time * 23 + ph.t * 7) < -.4) return; const t = ENEMY_TYPES[ph.kind]; drawImg(this.frame(ph.kind, "idle", this.time * 9 % 12), p.sx + (ph.pariah?0:Math.sin(this.time * 31) * 1.5), p.depth, this.floorHeight(ph.x, ph.y), t?.scale ?? 1, "#2a0a1e"); } }); }
     for (const mk of this.marks) { const p = proj(mk.x, mk.y); if (p.depth < .2 || p.depth > 14) continue; list.push({ x: mk.x, y: mk.y, z: mk.z, dist: p.depth + .05, draw: () => {
       const xi = Math.floor(p.sx), y = screenY(mk.z, p.depth); if (xi < 0 || xi >= W || y < 0 || y >= H || this.depthPixels[Math.floor(y) * W + xi] < p.depth - .1) return;
       const s = Math.max(1.5, .07 * H / p.depth); ctx.globalAlpha = Math.min(1, mk.t / 3); ctx.drawImage(this.holeSprite(), p.sx - s / 2, y - s / 2, s, s); ctx.globalAlpha = 1; } }); }
@@ -3469,6 +3506,7 @@ export class Game {
   }
 
   drawWeapon(ctx: CanvasRenderingContext2D) {
+    if(isPariah(this)){drawPariahHands(this,ctx);return;}
     const w = this.slot === 0 ? this.melee : this.ranged;
     if (!w?.base) return;
     const sp = Math.hypot(this.vx, this.vy);

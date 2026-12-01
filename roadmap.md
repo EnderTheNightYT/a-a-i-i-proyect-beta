@@ -1,6 +1,11 @@
 # Ars Anima — trabajo solicitado
 - [x] Corregir la alerta de perfiles: contactos ocultos accesibles solo al propietario; tres comprobaciones de acceso pasaron y la alerta desapareció al revisar.
-- [ ] Resolver las otras siete alertas seleccionadas — pendiente confirmar la restricción de rankings, comentarios, wiki y partidas que hoy son públicos para no romper esas funciones.
+- [x] Mantener públicos rankings, comentarios, wiki y actividad multijugador por decisión expresa; no cambiar sus permisos.
+- [x] Añadir canje de códigos al final del menú, con verificación privada.
+- [x] Integrar P.A.R.I.A.H y secuencia persistente con pasivas, ondas, ruinas, impulso y arte; adaptaciones y límites registrados en docs/PARIAH-VALIDACION.md.
+- [x] Validar canje, partida y reanudación local; pruebas de aislamiento y vistas PC/Android.
+- [x] Ajustar las imágenes de Pariah al estilo visual existente del juego.
+- [ ] Conectar consejos, botín y lobby al servidor publicado e importar puntuaciones antiguas — comprobar credenciales, publicación y exportaciones disponibles.
 - [x] Restaurar juego, recursos y paquete de animación.
 - [x] Cámara más alejada y estable; HUD y controles Android separados.
 - [x] Pruebas de colisiones continuas, maestría y guardado; partida y dos invitados conectados.

@@ -35,6 +35,8 @@ export const CLASSES: ClassDef[] = [
   { id: "peregrino", name: "PEREGRINO", desc: "Supervivencia, hallazgos y voluntad obstinada.", perk: "Más recursos; comida y sed caen más lento",
     raw: { FUE: 82, AGI: 88, RES: 102, INT: 86, VOL: 106, PER: 96, PRE: 84, SUE: 112 }, melee: "LANZA", ranged: "PISTOLA" },
   // Clases secretas (desbloqueo en secret-classes.ts)
+  { id: "pariah", name: "P.A.R.I.A.H", desc: "The Unbound Outcast. El cuerpo es su único arsenal.", perk: "Daño físico fijo ×1,8 · sin críticos, armas ni armadura · combos con dolor diferido · progreso lento", secret: true,
+    raw: { FUE: 100, AGI: 75, RES: 100, INT: 65, VOL: 80, PER: 70, PRE: 60, SUE: 70 }, melee: "PUÑOS", ranged: "RUINAS" },
   { id: "cuervo", name: "CUERVO DE NUNCA MÁS", desc: "Cazador de tiranos y élites; vuela entre sombras.", perk: "+25% daño a Tiranos, élites y minijefes; 5% robo de vida", secret: true,
     raw: { FUE: 88, AGI: 108, RES: 78, INT: 84, VOL: 92, PER: 104, PRE: 86, SUE: 80 }, melee: "GUADAÑA", ranged: "BALLESTA" },
   { id: "archivista", name: "ARCHIVISTA DE BABEL", desc: "Lee la tinta viva: aprende más rápido que nadie.", perk: "+30% EXP; +2 Lumbre máxima", secret: true,

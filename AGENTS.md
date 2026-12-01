@@ -38,3 +38,5 @@ use the editor.
 
 - Native packaging runs only in CI checkouts via prepare-native.py; use the published site input to download all assets, and do not claim native OAuth works until device return flows are tested.
 - ABERRANT cel helpers are shared between GLSL/WGSL and Three.js world materials; keep original packs separate and never imply full backend parity.
+- Keep Pariah rules in isolated helpers called by the retained simulation; class-gate all modifiers to preserve other classes.
+- Verify redemption codes only inside a server function using a secret; never bundle or log their values because the shortcut must remain undisclosed.

@@ -12,6 +12,7 @@ export interface ClassSkill {
 }
 
 const SIGNATURE: Record<string, ClassSkill> = {
+  pariah: { id: "ruptura", name: "Ruptura del Desposeído", desc: "Tres impactos de radio creciente. Consume 3 Lumbre y deja hasta 7 fragmentos para lanzar.", effect: "nova", charge: "time", need: 12, power: 18, duration: 0 },
   cuervo: { id: "bandada", name: "Bandada de Nunca Más", desc: "9 plumas afiladas en abanico; ideal contra Tiranos.", effect: "volley", charge: "kills", need: 3, power: 16, duration: 0 },
   archivista: { id: "glosa", name: "Glosa Ardiente", desc: "La tinta estalla a tu alrededor y hace sangrar.", effect: "curse", charge: "damage", need: 220, power: 1.3, duration: 6 },
   campanero: { id: "tanido", name: "Tañido de Bronce", desc: "Onda de campana que daña y tambalea todo alrededor.", effect: "nova", charge: "hurt", need: 5, power: 38, duration: 0 },
@@ -31,6 +32,7 @@ const SIGNATURE: Record<string, ClassSkill> = {
 
 /** Habilidades alternativas que cada clase puede elegir en lugar de la propia. */
 const POOL: Record<string, ClassSkill> = {
+  impulso: { id: "impulso", name: "Impulso del Desposeído", desc: "Carga inmóvil hasta 2,5 s y gasta 2 Lumbre en un impulso sin invulnerabilidad.", effect: "leap", charge: "time", need: 2.5, power: 1, duration: 0 },
   eco: { id: "eco", name: "Eco Resonante", desc: "Onda de choque corta alrededor tuyo.", effect: "nova", charge: "time", need: 14, power: 22, duration: 0 },
   frenesi: { id: "frenesi", name: "Frenesí", desc: "6 s de +30% daño y +15% velocidad.", effect: "buff", charge: "kills", need: 3, power: 1, duration: 6, buff: { damage: 1.3, speed: 1.15 } },
   baluarte: { id: "baluarte", name: "Baluarte", desc: "5 s recibiendo solo el 45% del daño.", effect: "buff", charge: "hurt", need: 5, power: 1, duration: 5, buff: { taken: 0.45 } },
@@ -44,6 +46,7 @@ const POOL: Record<string, ClassSkill> = {
   frasco: { id: "frasco", name: "Frasco Tóxico", desc: "Frasco que envenena el área.", effect: "bomb", charge: "hurt", need: 4, power: 16, duration: 0, poison: true },
 };
 const ALTS: Record<string, string[]> = {
+  pariah: ["impulso"],
   cuervo: ["zancada", "sanguijuela"], archivista: ["eco", "remedio"], campanero: ["aullido", "baluarte"],
   duelista: ["zancada", "sanguijuela"], cazador: ["frasco", "zancada"], guardian: ["aullido", "remedio"], resonante: ["maldicion", "baluarte"],
   alquimista: ["remedio", "eco"], acrobata: ["metralla", "frenesi"], guerrero: ["baluarte", "zancada"], tecnomante: ["granada", "baluarte"],

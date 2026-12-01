@@ -11,6 +11,7 @@ export const RUN_FIELDS = [
   "wounds", "burn", "poison", "bleed", "pacts", "epiph", "bag", "mats", "cons", "kills", "levelPerks", "time",
   "streakMax", "attrs", "attrPoints", "classRewards", "melee", "ranged", "armor", "slot", "questHistory", "journal",
   "xpLog", "fatigue", "pactCooldowns", "merchantTalks", "palimMemento", "dashes", "dodgeMsgs", "subclassId", "floorSeed", "bossFight",
+  "pariah", "combo", "comboT",
 ] as const;
 
 export interface FloorRecord {
